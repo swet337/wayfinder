@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPU Smart Hydration &amp; Water Cooler Wayfinder — Blocks 25–29</title>
+
+  <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== "undefined") tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              500: '#3B82F6',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Exact Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.80);
+      --glass-border: rgba(15, 23, 42, 0.09);
+      --glass-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+      --label-bg: rgba(255, 255, 255, 0.90);
+      --label-text: #0F172A;
+      --label-border: rgba(15, 23, 42, 0.12);
+    }
+
+    html.dark {
+      --glass-bg: rgba(20, 23, 29, 0.82);
+      --glass-border: rgba(248, 250, 252, 0.10);
+      --glass-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.30);
+      --label-bg: rgba(24, 28, 36, 0.90);
+      --label-text: #F1F5F9;
+      --label-border: rgba(248, 250, 252, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Projected 3D labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .map-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: var(--label-bg);
+      color: var(--label-text);
+      border: 1px solid var(--label-border);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10);
+      transition: opacity 0.2s ease;
+    }
+
+    .pin-label {
+      position: absolute;
+      transform: translate(-50%, -120%);
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.2s ease;
+    }
+
+    .pin-label::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: inherit;
+    }
+
+    .pin-start {
+      background: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .pin-dest-working {
+      background: #059669;
+      color: #FFFFFF;
+    }
+
+    .pin-dest-low {
+      background: #D97706;
+      color: #FFFFFF;
+    }
+
+    .cooler-mini-label {
+      position: absolute;
+      transform: translate(-50%, -115%);
+      background: var(--label-bg);
+      color: var(--label-text);
+      border: 1px solid var(--label-border);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.15s ease;
+    }
+
+    /* Subtle custom scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.30);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.50);
+    }
+
+    /* Tooltip */
+    #cooler-tooltip {
+      position: fixed;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(14px, -50%);
+      transition: opacity 0.12s ease;
+    }
+    #cooler-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[#EEF1F5] text-slate-900 dark:bg-[#111317] dark:text-slate-100 transition-colors duration-300">
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container" aria-label="Interactive 3D LPU Campus Blocks 25 to 29 Map"></div>
+
+  <!-- Projected 2D/3D Labels Layer -->
+  <div id="labels-layer"></div>
+
+  <!-- Hover Tooltip for 3D Water Coolers -->
+  <div id="cooler-tooltip" class="glass-panel rounded-xl px-3.5 py-2.5 max-w-[250px] text-xs">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span id="tt-title" class="font-semibold text-slate-900 dark:text-slate-100"></span>
+      <span id="tt-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold"></span>
+    </div>
+    <p id="tt-loc" class="text-slate-600 dark:text-slate-300 text-[11px] leading-snug"></p>
+    <p id="tt-note" class="text-slate-500 dark:text-slate-400 text-[10.5px] italic mt-1 hidden"></p>
+    <p class="text-[10px] text-brand-600 dark:text-brand-400 font-medium mt-1.5">Click beacon to report or update status</p>
+  </div>
+
+  <!-- LEFT FLOATING HUD: Search & Turn-by-Turn Navigation -->
+  <aside id="left-hud" class="fixed top-4 left-4 bottom-4 z-20 flex flex-col w-[348px] max-w-[calc(100vw-2rem)] pointer-events-none transition-transform duration-300">
+    <!-- Panel Hide / Show Toggle (Desktop & Mobile) -->
+    <button id="mobile-panel-toggle" type="button" aria-expanded="true" title="Hide or show the Wayfinder panel to view the full 3D map" class="pointer-events-auto self-start mb-2 glass-panel rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-2 text-slate-800 dark:text-slate-100 hover:bg-white/95 dark:hover:bg-slate-800/95 transition-colors shadow-sm">
+      <svg id="panel-toggle-icon-hide" class="w-4 h-4 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      <svg id="panel-toggle-icon-show" class="w-4 h-4 text-brand-600 dark:text-blue-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span id="mobile-toggle-label">Hide Wayfinder</span>
+    </button>
+
+    <div id="left-hud-card" class="glass-panel rounded-2xl flex flex-col max-h-full overflow-hidden pointer-events-auto">
+      <!-- Brand Header -->
+      <div class="px-4 pt-4 pb-3 border-b border-slate-900/10 dark:border-white/10">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[10px] font-semibold tracking-wider uppercase text-brand-600 dark:text-blue-400">LPU Phagwara</span>
+                <span class="text-slate-300 dark:text-slate-600">•</span>
+                <span class="font-mono text-[10px] font-medium text-slate-500 dark:text-slate-400">Blocks 25–29</span>
+              </div>
+              <h1 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Smart Hydration Wayfinder</h1>
+            </div>
+          </div>
+          <button id="toggle-directory-btn" type="button" title="Browse all 20 coolers" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto custom-scroll p-4 space-y-4">
+
+        <!-- Location Input Form -->
+        <form id="route-form" class="space-y-3" novalidate>
+          <div class="grid grid-cols-12 gap-2.5">
+            <div class="col-span-5">
+              <label for="block-select" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Block</label>
+              <select id="block-select" class="w-full rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-700 px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-600/40 focus:border-brand-600">
+                <option value="25">Block 25</option>
+                <option value="26" selected>Block 26</option>
+                <option value="27">Block 27</option>
+                <option value="28">Block 28</option>
+                <option value="29">Block 29</option>
+              </select>
+            </div>
+            <div class="col-span-7">
+              <label for="room-input" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Room <span class="font-mono font-normal text-slate-400">(101–510)</span></label>
+              <input id="room-input" type="text" inputmode="numeric" maxlength="3" value="402" placeholder="e.g. 204" autocomplete="off"
+                class="w-full rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-700 px-3 py-2 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600/40 focus:border-brand-600" />
+            </div>
+          </div>
+
+          <p id="validation-error" class="hidden text-[11px] font-medium text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-2.5 py-1.5"></p>
+
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition-all flex items-center justify-center gap-2">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>
+            Find Nearest Working Cooler
+          </button>
+
+          <!-- Quick-Pick Faculty Demo Buttons -->
+          <div>
+            <div class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Quick Demo Presets</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-block="26" data-room="402" class="quick-pick px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/5 hover:bg-brand-600/10 hover:text-brand-700 dark:bg-white/5 dark:hover:bg-blue-500/20 dark:hover:text-blue-300 text-slate-700 dark:text-slate-300 border border-slate-900/10 dark:border-white/10 transition-colors">
+                Block 26 (402)
+              </button>
+              <button type="button" data-block="28" data-room="510" class="quick-pick px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/5 hover:bg-brand-600/10 hover:text-brand-700 dark:bg-white/5 dark:hover:bg-blue-500/20 dark:hover:text-blue-300 text-slate-700 dark:text-slate-300 border border-slate-900/10 dark:border-white/10 transition-colors">
+                Block 28 (510)
+              </button>
+              <button type="button" data-block="25" data-room="105" class="quick-pick px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/5 hover:bg-brand-600/10 hover:text-brand-700 dark:bg-white/5 dark:hover:bg-blue-500/20 dark:hover:text-blue-300 text-slate-700 dark:text-slate-300 border border-slate-900/10 dark:border-white/10 transition-colors">
+                Block 25 (105)
+              </button>
+              <button type="button" data-block="27" data-room="306" class="quick-pick px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/5 hover:bg-brand-600/10 hover:text-brand-700 dark:bg-white/5 dark:hover:bg-blue-500/20 dark:hover:text-blue-300 text-slate-700 dark:text-slate-300 border border-slate-900/10 dark:border-white/10 transition-colors">
+                Block 27 (306)
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Reroute Alert Banner -->
+        <div id="reroute-banner" class="hidden rounded-xl bg-amber-500/15 dark:bg-amber-500/15 border border-amber-500/30 p-3 text-xs">
+          <div class="flex items-start gap-2">
+            <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <div>
+              <p class="font-semibold text-amber-900 dark:text-amber-200 leading-snug">Automatic Reroute Active</p>
+              <p id="reroute-text" class="text-[11px] text-amber-800/90 dark:text-amber-300/90 mt-0.5 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- All Coolers Down State -->
+        <div id="no-cooler-banner" class="hidden rounded-xl bg-red-500/15 border border-red-500/30 p-3 text-xs text-red-700 dark:text-red-300">
+          All 20 campus water coolers are currently marked out of service. Use <strong>Reset Demo Data</strong> or click any cooler beacon to mark it working.
+        </div>
+
+        <!-- Active Route Summary & Directions -->
+        <div id="route-results" class="hidden space-y-3">
+          <div class="rounded-xl bg-white/85 dark:bg-slate-900/85 border border-slate-900/10 dark:border-white/15 p-3 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Nearest Available Cooler</div>
+                <div id="dest-title" class="text-xs font-bold text-slate-900 dark:text-white mt-0.5"></div>
+                <div id="dest-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+              </div>
+              <span id="dest-status-pill" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold"></span>
+            </div>
+
+            <!-- Distance & Time KPIs -->
+            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-900/10 dark:border-white/10">
+              <div class="rounded-lg bg-slate-900/5 dark:bg-slate-800/80 border border-slate-900/5 dark:border-white/10 px-2.5 py-1.5">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">Walk Time</div>
+                <div id="stat-time" class="font-mono text-xs font-bold text-slate-900 dark:text-white">--</div>
+              </div>
+              <div class="rounded-lg bg-slate-900/5 dark:bg-slate-800/80 border border-slate-900/5 dark:border-white/10 px-2.5 py-1.5">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">Distance</div>
+                <div id="stat-dist" class="font-mono text-xs font-bold text-slate-900 dark:text-white">--</div>
+              </div>
+              <div class="rounded-lg bg-slate-900/5 dark:bg-slate-800/80 border border-slate-900/5 dark:border-white/10 px-2.5 py-1.5">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">Skybridge</div>
+                <div id="stat-bridge" class="font-mono text-xs font-bold text-slate-900 dark:text-white">No</div>
+              </div>
+            </div>
+
+            <!-- Action Row -->
+            <div class="flex items-center gap-2 pt-0.5">
+              <button id="report-active-btn" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 dark:bg-red-500/20 dark:hover:bg-red-500/30 text-red-700 dark:text-red-200 border border-red-500/25 dark:border-red-400/30 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                Report Issue
+              </button>
+              <button id="focus-route-btn" type="button" class="py-1.5 px-2.5 rounded-lg bg-slate-900/5 hover:bg-slate-900/10 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100 border border-slate-900/5 dark:border-white/10 text-[11px] font-semibold transition-colors">
+                Refocus 3D
+              </button>
+            </div>
+          </div>
+
+          <!-- Turn-by-Turn Steps -->
+          <div>
+            <div class="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Turn-by-Turn Directions</div>
+            <ol id="directions-list" class="space-y-2"></ol>
+          </div>
+        </div>
+
+        <!-- Cooler Directory View (Toggleable) -->
+        <div id="directory-view" class="hidden space-y-2.5 pt-2 border-t border-slate-900/10 dark:border-white/10">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200">All 20 Campus Coolers</span>
+            <button id="close-directory-btn" type="button" class="text-[11px] text-brand-600 dark:text-blue-400 font-semibold hover:underline">Hide</button>
+          </div>
+          <div id="directory-list" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOP-RIGHT FLOATING HUD: Live Stats, Floor Isolation, X-Ray, Theme -->
+  <div class="fixed top-4 right-4 z-20 flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)] pointer-events-none">
+
+    <!-- Row 1: Live Hydration Counters (Clickable Filters) + Theme + Reset -->
+    <div class="glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="flex items-center gap-1 text-xs" role="group" aria-label="Filter coolers by status">
+        <button type="button" data-status-filter="working" class="status-filter-btn flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Working coolers only">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span class="font-mono font-bold text-slate-900 dark:text-white" id="count-working">15</span>
+          <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">Working</span>
+        </button>
+        <button type="button" data-status-filter="low" class="status-filter-btn flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Low/Warm coolers only">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span class="font-mono font-bold text-slate-900 dark:text-white" id="count-low">2</span>
+          <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">Low/Warm</span>
+        </button>
+        <button type="button" data-status-filter="broken" class="status-filter-btn flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Out of Service coolers only">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+          <span class="font-mono font-bold text-slate-900 dark:text-white" id="count-broken">3</span>
+          <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">Out</span>
+        </button>
+      </div>
+
+      <div class="h-4 w-px bg-slate-900/15 dark:bg-white/15"></div>
+
+      <div class="flex items-center gap-1">
+        <button id="theme-toggle-btn" type="button" title="Toggle Architectural Light/Dark Theme" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
+          <!-- Sun / Moon swapped by JS -->
+          <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+
+        <button id="reset-demo-btn" type="button" title="Reset Demo Data to Default Seed" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
+          Reset Demo
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Floor Isolation + X-Ray + Camera & Display Options -->
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <div class="flex items-center gap-0.5" role="group" aria-label="Floor filter">
+        <button type="button" data-floor="all" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors">All</button>
+        <button type="button" data-floor="1" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">F1</button>
+        <button type="button" data-floor="2" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">F2</button>
+        <button type="button" data-floor="3" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">F3</button>
+        <button type="button" data-floor="4" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">F4</button>
+        <button type="button" data-floor="5" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">F5</button>
+      </div>
+
+      <div class="h-4 w-px bg-slate-900/15 dark:bg-white/15"></div>
+
+      <button id="xray-toggle-btn" type="button" title="Toggle X-Ray Cutaway (Shortcut: X)" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>X-Ray</span>
+      </button>
+
+      <button id="topdown-cam-btn" type="button" title="Bird's-Eye Architectural Blueprint View (Shortcut: T)" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">
+        Top-Down
+      </button>
+
+      <button id="auto-orbit-btn" type="button" title="Toggle Smooth 360° Turntable Orbit (Shortcut: R)" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">
+        Orbit
+      </button>
+
+      <button id="labels-toggle-btn" type="button" title="Toggle 3D Floating Labels" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-900/10 dark:bg-white/15 text-slate-800 dark:text-white transition-colors">
+        Labels
+      </button>
+
+      <button id="reset-cam-btn" type="button" title="Reset Camera &amp; Filters to Full Campus (Shortcut: O)" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">
+        Overview
+      </button>
+    </div>
+
+    <!-- Row 3: Focus Any Block 3D Model + Solo Block + Coolers Only Mode -->
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 pl-1">Focus Block</span>
+      <div class="flex items-center gap-0.5" role="group" aria-label="Focus 3D Block">
+        <button type="button" data-focus-block="all" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors">All</button>
+        <button type="button" data-focus-block="25" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">B25</button>
+        <button type="button" data-focus-block="26" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">B26</button>
+        <button type="button" data-focus-block="27" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">B27</button>
+        <button type="button" data-focus-block="28" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">B28</button>
+        <button type="button" data-focus-block="29" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">B29</button>
+      </div>
+
+      <div class="h-4 w-px bg-slate-900/15 dark:bg-white/15"></div>
+
+      <button id="solo-block-btn" type="button" title="Hide other blocks to inspect only the focused block 3D model" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">
+        Solo Block
+      </button>
+
+      <button id="coolers-only-btn" type="button" title="Focus on ONLY the water coolers of the selected block or campus (Shortcut: C)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span>Coolers Only</span>
+      </button>
+    </div>
+
+    <!-- Row 4: Focused Block Water Cooler Quick-Jump Bar (Auto-shown when a Block B25-B29 is selected) -->
+    <div id="block-coolers-bar" class="hidden glass-panel rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <span id="block-coolers-title" class="text-[10.5px] font-bold text-slate-700 dark:text-slate-200 pl-1">Block 26 Coolers:</span>
+      <div id="block-coolers-btns" class="flex flex-wrap items-center gap-1"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM-RIGHT COMPACT LEGEND -->
+  <div class="fixed bottom-4 right-4 z-10 hidden sm:flex glass-panel rounded-xl px-3 py-1.5 items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>Route</span>
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>Working</span>
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>Low/Warm</span>
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>Out</span>
+    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#64748B]"></span>F4/F5 Skybridge</span>
+  </div>
+
+  <!-- ISSUE REPORTING MODAL -->
+  <div id="report-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px]">
+    <div class="glass-panel rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-900/15 dark:border-white/15">
+      <div class="px-5 py-4 border-b border-slate-900/10 dark:border-white/10 flex items-start justify-between gap-3">
+        <div>
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-600 dark:text-blue-400">Live Crowdsourced Status</span>
+          <h2 id="modal-cooler-title" class="text-base font-bold text-slate-900 dark:text-white mt-0.5">Block 26 · Floor 4 · Cooler A</h2>
+          <p id="modal-cooler-sub" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button id="modal-close-btn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="report-form" class="p-5 space-y-4">
+        <input type="hidden" id="modal-cooler-id" />
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Select Current Status</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="cooler-status" value="broken" class="peer sr-only" />
+              <div class="rounded-xl border border-slate-300/80 dark:border-slate-700 p-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 peer-checked:border-red-500 peer-checked:bg-red-500/10 peer-checked:text-red-700 dark:peer-checked:text-red-300 transition-all flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span>
+                Not Working
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="cooler-status" value="low_empty" class="peer sr-only" />
+              <div class="rounded-xl border border-slate-300/80 dark:border-slate-700 p-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 peer-checked:text-amber-700 dark:peer-checked:text-amber-300 transition-all flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                Empty / Low Water
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="cooler-status" value="warm" class="peer sr-only" />
+              <div class="rounded-xl border border-slate-300/80 dark:border-slate-700 p-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-500/10 peer-checked:text-amber-700 dark:peer-checked:text-amber-300 transition-all flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                Warm Water
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="cooler-status" value="working" class="peer sr-only" />
+              <div class="rounded-xl border border-slate-300/80 dark:border-slate-700 p-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 peer-checked:text-emerald-700 dark:peer-checked:text-emerald-300 transition-all flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                Mark as Working
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="modal-note" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Optional Note</label>
+          <textarea id="modal-note" rows="2" maxlength="140" placeholder="e.g. Tap dripping, tank refilling, chilled water restored..."
+            class="w-full rounded-xl bg-white/90 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-700 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600/40 focus:border-brand-600 resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="modal-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition-colors">
+            Update Cooler Status
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container"></div>
+
+  <!-- Application Script (ES Module) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. CAMPUS ARCHITECTURE CONSTANTS & DATA MODEL
+    // =========================================================================
+    const BLOCKS = [25, 26, 27, 28, 29];
+    const FLOORS = [1, 2, 3, 4, 5];
+    const EVEN_FLOORS = [2, 4];
+    const ROOMS_PER_FLOOR = 10;
+
+    // Spatial dimensions (in 3D scene units; 1 unit ≈ 1.4 meters)
+    const BUILDING_W = 24;
+    const BUILDING_D = 12;
+    const FLOOR_H = 3.2;
+    const BLOCK_GAP = 10;
+    const BLOCK_STEP = BUILDING_W + BLOCK_GAP; // 34 units center-to-center
+    const STORAGE_KEY = 'lpu_hydration_wayfinder_v1';
+
+    // Functional Color Palette (Architectural Maquette — No Neon)
+    const COLORS = {
+      route: 0x2563EB,
+      working: 0x10B981,
+      low: 0xF59E0B,
+      broken: 0xEF4444,
+      skybridgeFrame: 0x475569,
+      skybridgeGlass: 0x94A3B8,
+      washroom: 0x0D9488,
+      stairwell: 0x64748B,
+    };
+
+    const THEMES = {
+      light: {
+        bg: 0xEEF1F5,
+        fog: 0xEEF1F5,
+        ground: 0xE2E6EC,
+        walkway: 0xCBD2DC,
+        courtyard: 0xC6D4C2,
+        slab: 0xEAECEF,
+        slabEdge: 0xCBD5E1,
+        glass: 0xBFD5EA,
+        roomBox: 0xF8FAFC,
+        roomEdge: 0x94A3B8,
+        ambient: 0xFFFFFF,
+        ambientInt: 0.72,
+        sun: 0xFFFDF8,
+        sunInt: 1.15,
+        hemiSky: 0xF8FAFC,
+        hemiGround: 0xCBD5E1,
+        hemiInt: 0.55,
+      },
+      dark: {
+        bg: 0x111317,
+        fog: 0x111317,
+        ground: 0x181B22,
+        walkway: 0x222732,
+        courtyard: 0x1E2A24,
+        slab: 0x2D333F,
+        slabEdge: 0x475569,
+        glass: 0x64748B,
+        roomBox: 0x232936,
+        roomEdge: 0x475569,
+        ambient: 0xFFF7ED,
+        ambientInt: 0.55,
+        sun: 0xFFF5E6,
+        sunInt: 0.95,
+        hemiSky: 0xE2E8F0,
+        hemiGround: 0x1E293B,
+        hemiInt: 0.45,
+      },
+    };
+
+    // Pre-seeded realistic demo statuses (3 broken across 3 blocks + 2 low/warm)
+    const DEFAULT_COOLER_SEEDS = {
+      'B26-F4-A': { status: 'broken', note: 'Compressor fault — technician notified' },
+      'B28-F4-B': { status: 'broken', note: 'Water supply shut off for maintenance' },
+      'B25-F2-B': { status: 'broken', note: 'Outlet valve leaking — temporarily closed' },
+      'B27-F2-A': { status: 'warm', note: 'Cooling unit slow during peak break' },
+      'B29-F4-B': { status: 'low_empty', note: 'Low tank pressure, refilling slowly' },
+    };
+
+    function getBlockCenterX(block) {
+      const idx = BLOCKS.indexOf(block);
+      return (idx - 2) * BLOCK_STEP; // -68, -34, 0, +34, +68
+    }
+
+    function getFloorBaseY(floor) {
+      return (floor - 1) * FLOOR_H;
+    }
+
+    function getRoomCoords(block, floor, roomIndex) {
+      // roomIndex: 1..10
+      const bx = getBlockCenterX(block);
+      const fy = getFloorBaseY(floor) + 0.55;
+      const col = Math.floor((roomIndex - 1) / 2); // 0..4
+      const x = bx - 7.2 + col * 3.6;
+      const isNorth = roomIndex % 2 === 1; // 01,03,05,07,09 North (-Z), 02,04,06,08,10 South (+Z)
+      const z = isNorth ? -3.4 : 3.4;
+      return { x, y: fy, z };
+    }
+
+    function getCorridorCoords(block, floor, roomIndex) {
+      const bx = getBlockCenterX(block);
+      const fy = getFloorBaseY(floor) + 0.55;
+      const x = bx - 7.8 + (roomIndex - 1) * (15.6 / 9);
+      return { x, y: fy, z: 0 };
+    }
+
+    function formatRoomLabel(block, roomNum) {
+      return `Block ${block} (Room ${roomNum})`;
+    }
+
+    // =========================================================================
+    // 2. COOLER STATE MANAGEMENT (localStorage safe)
+    // =========================================================================
+    const coolers = new Map(); // id -> cooler metadata + status
+
+    function buildDefaultCoolers() {
+      coolers.clear();
+      for (const block of BLOCKS) {
+        const bx = getBlockCenterX(block);
+        for (const floor of EVEN_FLOORS) {
+          const fy = getFloorBaseY(floor) + 0.55;
+          const roomA = floor * 100 + 1;
+          const roomB = floor * 100 + 10;
+
+          const idA = `B${block}-F${floor}-A`;
+          const seedA = DEFAULT_COOLER_SEEDS[idA] || { status: 'working', note: '' };
+          coolers.set(idA, {
+            id: idA,
+            block,
+            floor,
+            wing: 'West',
+            code: 'Cooler A',
+            nearRoom: roomA,
+            hasWashroom: true,
+            label: `Block ${block} · Floor ${floor} · Cooler A`,
+            locationDesc: `West Wing, near Room ${roomA}, West Stairs & Washroom`,
+            pos: { x: bx - 9.25, y: fy, z: -0.85 },
+            status: seedA.status,
+            note: seedA.note,
+          });
+
+          const idB = `B${block}-F${floor}-B`;
+          const seedB = DEFAULT_COOLER_SEEDS[idB] || { status: 'working', note: '' };
+          coolers.set(idB, {
+            id: idB,
+            block,
+            floor,
+            wing: 'East',
+            code: 'Cooler B',
+            nearRoom: roomB,
+            hasWashroom: false,
+            label: `Block ${block} · Floor ${floor} · Cooler B`,
+            locationDesc: `East Wing, near Room ${roomB} & East Stairwell`,
+            pos: { x: bx + 9.15, y: fy, z: 1.55 },
+            status: seedB.status,
+            note: seedB.note,
+          });
+        }
+      }
+    }
+
+    function loadCoolerState() {
+      buildDefaultCoolers();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          for (const [id, data] of Object.entries(parsed)) {
+            if (coolers.has(id) && data && typeof data.status === 'string') {
+              const c = coolers.get(id);
+              c.status = data.status;
+              c.note = typeof data.note === 'string' ? data.note : '';
+            }
+          }
+        }
+      } catch (_err) {
+        // Storage unavailable in restricted context; defaults already loaded
+      }
+    }
+
+    function saveCoolerState() {
+      try {
+        const payload = {};
+        for (const [id, c] of coolers.entries()) {
+          payload[id] = { status: c.status, note: c.note };
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (_err) {
+        // Ignore storage write errors gracefully
+      }
+    }
+
+    function statusCategory(status) {
+      if (status === 'broken') return 'broken';
+      if (status === 'low_empty' || status === 'warm') return 'low';
+      return 'working';
+    }
+
+    function statusLabel(status) {
+      if (status === 'broken') return 'Not Working';
+      if (status === 'low_empty') return 'Empty / Low Water';
+      if (status === 'warm') return 'Warm Water';
+      return 'Working';
+    }
+
+    function statusColorHex(status) {
+      const cat = statusCategory(status);
+      if (cat === 'broken') return COLORS.broken;
+      if (cat === 'low') return COLORS.low;
+      return COLORS.working;
+    }
+
+    // =========================================================================
+    // 3. 3D NAVIGATION GRAPH & DIJKSTRA'S SHORTEST PATH ENGINE
+    // =========================================================================
+    const graphNodes = new Map(); // nodeId -> { id, type, block, floor, x, y, z, meta }
+    const graphAdj = new Map();   // nodeId -> Array<{ to, weight, edgeType }>
+
+    function addNode(id, data) {
+      graphNodes.set(id, { id, ...data });
+      if (!graphAdj.has(id)) graphAdj.set(id, []);
+    }
+
+    function addEdge(a, b, weight, edgeType) {
+      graphAdj.get(a).push({ to: b, weight, edgeType });
+      graphAdj.get(b).push({ to: a, weight, edgeType });
+    }
+
+    function buildNavigationGraph() {
+      graphNodes.clear();
+      graphAdj.clear();
+
+      for (const block of BLOCKS) {
+        const bx = getBlockCenterX(block);
+        for (const floor of FLOORS) {
+          const fy = getFloorBaseY(floor) + 0.55;
+
+          const stairW = `B${block}-F${floor}-STAIR-W`;
+          const stairE = `B${block}-F${floor}-STAIR-E`;
+          addNode(stairW, { type: 'stair', wing: 'West', block, floor, x: bx - 10.6, y: fy, z: 0 });
+          addNode(stairE, { type: 'stair', wing: 'East', block, floor, x: bx + 10.6, y: fy, z: 0 });
+
+          // Corridor spine nodes C1..C10 and classrooms X01..X10
+          for (let i = 1; i <= ROOMS_PER_FLOOR; i++) {
+            const roomNum = floor * 100 + i;
+            const cId = `B${block}-F${floor}-C${i}`;
+            const rId = `B${block}-R${roomNum}`;
+            const cPos = getCorridorCoords(block, floor, i);
+            const rPos = getRoomCoords(block, floor, i);
+
+            addNode(cId, { type: 'corridor', block, floor, roomIndex: i, x: cPos.x, y: cPos.y, z: cPos.z });
+            addNode(rId, { type: 'room', block, floor, roomNum, roomIndex: i, x: rPos.x, y: rPos.y, z: rPos.z * 0.68 });
+
+            // Classroom door to corridor
+            addEdge(rId, cId, 0.5, 'door');
+
+            // Corridor walk = 1 per room
+            if (i > 1) {
+              addEdge(`B${block}-F${floor}-C${i - 1}`, cId, 1.0, 'corridor');
+            }
+          }
+
+          // Connect corridor ends to West & East stairwells
+          addEdge(stairW, `B${block}-F${floor}-C1`, 1.0, 'corridor');
+          addEdge(`B${block}-F${floor}-C10`, stairE, 1.0, 'corridor');
+
+          // Water coolers on Even Floors (Floor 2 and Floor 4)
+          if (EVEN_FLOORS.includes(floor)) {
+            const idA = `B${block}-F${floor}-A`;
+            const cA = coolers.get(idA);
+            addNode(idA, { type: 'cooler', coolerId: idA, wing: 'West', block, floor, x: cA.pos.x, y: cA.pos.y, z: cA.pos.z });
+            addEdge(idA, stairW, 0.5, 'cooler_access');
+            addEdge(idA, `B${block}-F${floor}-C1`, 0.5, 'cooler_access');
+
+            const idB = `B${block}-F${floor}-B`;
+            const cB = coolers.get(idB);
+            addNode(idB, { type: 'cooler', coolerId: idB, wing: 'East', block, floor, x: cB.pos.x, y: cB.pos.y, z: cB.pos.z });
+            addEdge(idB, stairE, 0.5, 'cooler_access');
+            addEdge(idB, `B${block}-F${floor}-C10`, 0.5, 'cooler_access');
+          }
+        }
+
+        // Vertical stairwell edges (weight = 6 per floor)
+        for (let f = 1; f < 5; f++) {
+          addEdge(`B${block}-F${f}-STAIR-W`, `B${block}-F${f + 1}-STAIR-W`, 6.0, 'stairs');
+          addEdge(`B${block}-F${f}-STAIR-E`, `B${block}-F${f + 1}-STAIR-E`, 6.0, 'stairs');
+        }
+      }
+
+      // Skybridges connecting adjacent blocks on Floor 4 and Floor 5 (weight = 8)
+      for (let i = 0; i < BLOCKS.length - 1; i++) {
+        const b1 = BLOCKS[i];
+        const b2 = BLOCKS[i + 1];
+        for (const f of [4, 5]) {
+          addEdge(`B${b1}-F${f}-STAIR-E`, `B${b2}-F${f}-STAIR-W`, 8.0, 'skybridge');
+        }
+      }
+    }
+
+    // Standard Dijkstra returning distances & predecessors from startNodeId
+    function runDijkstra(startNodeId) {
+      const dist = new Map();
+      const prev = new Map();
+      const visited = new Set();
+
+      for (const id of graphNodes.keys()) {
+        dist.set(id, Infinity);
+      }
+      dist.set(startNodeId, 0);
+
+      // Simple binary-free priority queue (graph has ~620 nodes, O(V log V) or small array is < 0.3ms)
+      const queue = [{ id: startNodeId, d: 0 }];
+
+      while (queue.length > 0) {
+        // Pop minimum
+        let minIdx = 0;
+        for (let i = 1; i < queue.length; i++) {
+          if (queue[i].d < queue[minIdx].d) minIdx = i;
+        }
+        const current = queue.splice(minIdx, 1)[0];
+        if (visited.has(current.id)) continue;
+        visited.add(current.id);
+
+        const neighbors = graphAdj.get(current.id) || [];
+        for (const edge of neighbors) {
+          if (visited.has(edge.to)) continue;
+          const alt = current.d + edge.weight;
+          if (alt < dist.get(edge.to)) {
+            dist.set(edge.to, alt);
+            prev.set(edge.to, { from: current.id, edgeType: edge.edgeType, weight: edge.weight });
+            queue.push({ id: edge.to, d: alt });
+          }
+        }
+      }
+
+      return { dist, prev };
+    }
+
+    function reconstructPath(prev, startId, targetId) {
+      const path = [];
+      let curr = targetId;
+      while (curr && curr !== startId) {
+        const step = prev.get(curr);
+        if (!step) return [];
+        path.unshift({ nodeId: curr, viaEdge: step.edgeType, weight: step.weight });
+        curr = step.from;
+      }
+      if (curr === startId) {
+        path.unshift({ nodeId: startId, viaEdge: 'start', weight: 0 });
+      }
+      return path;
+    }
+
+    function findBestCoolerRoute(block, roomNum) {
+      const startNodeId = `B${block}-R${roomNum}`;
+      if (!graphNodes.has(startNodeId)) return null;
+
+      const { dist, prev } = runDijkstra(startNodeId);
+
+      // Rank all 20 coolers by shortest graph cost
+      const ranked = Array.from(coolers.values())
+        .map((c) => ({ cooler: c, cost: dist.get(c.id) }))
+        .sort((a, b) => a.cost - b.cost);
+
+      const closestOverall = ranked[0];
+      const available = ranked.find((item) => item.cooler.status !== 'broken');
+
+      if (!available) {
+        return {
+          startBlock: block,
+          startRoom: roomNum,
+          allBroken: true,
+          closestOverall: closestOverall.cooler,
+        };
+      }
+
+      const reroutedFrom = closestOverall.cooler.status === 'broken' ? closestOverall.cooler : null;
+      const path = reconstructPath(prev, startNodeId, available.cooler.id);
+      const directions = buildTurnByTurnDirections(path, block, roomNum, available.cooler);
+
+      // Realistic walking metrics: 1 graph weight unit ≈ 4.2m equivalent, avg walk speed 1.25 m/s
+      const distanceMeters = Math.max(4, Math.round(available.cost * 4.2));
+      const walkSeconds = Math.max(5, Math.round(distanceMeters / 1.25));
+      const usesSkybridge = path.some((p) => p.viaEdge === 'skybridge');
+
+      return {
+        startBlock: block,
+        startRoom: roomNum,
+        allBroken: false,
+        destination: available.cooler,
+        reroutedFrom,
+        cost: available.cost,
+        distanceMeters,
+        walkSeconds,
+        usesSkybridge,
+        path,
+        directions,
+      };
+    }
+
+    function buildTurnByTurnDirections(path, startBlock, startRoom, destCooler) {
+      const steps = [];
+      steps.push({
+        icon: 'start',
+        text: `Start at ${formatRoomLabel(startBlock, startRoom)}`,
+      });
+
+      let i = 1;
+      while (i < path.length) {
+        const curr = path[i];
+        const currNode = graphNodes.get(curr.nodeId);
+        const prevNode = graphNodes.get(path[i - 1].nodeId);
+
+        if (curr.viaEdge === 'door') {
+          i++;
+          continue;
+        }
+
+        // Collapse consecutive corridor steps on same block & floor
+        if (curr.viaEdge === 'corridor') {
+          const startC = prevNode;
+          let endC = currNode;
+          while (i + 1 < path.length && path[i + 1].viaEdge === 'corridor') {
+            i++;
+            endC = graphNodes.get(path[i].nodeId);
+          }
+          const dir = endC.x >= startC.x ? 'East' : 'West';
+          const destHint = endC.type === 'stair'
+            ? `toward the ${endC.wing} Stairwell`
+            : `along Floor ${endC.floor} corridor`;
+          steps.push({
+            icon: 'walk',
+            text: `Walk ${dir} on Block ${endC.block} Floor ${endC.floor} ${destHint}`,
+          });
+          i++;
+          continue;
+        }
+
+        // Collapse consecutive stairwell steps
+        if (curr.viaEdge === 'stairs') {
+          const fromFloor = prevNode.floor;
+          const wing = currNode.wing;
+          const blk = currNode.block;
+          let toFloor = currNode.floor;
+          while (i + 1 < path.length && path[i + 1].viaEdge === 'stairs') {
+            i++;
+            toFloor = graphNodes.get(path[i].nodeId).floor;
+          }
+          const verb = toFloor > fromFloor ? 'up' : 'down';
+          steps.push({
+            icon: toFloor > fromFloor ? 'up' : 'down',
+            text: `Take Block ${blk} ${wing} Stairwell ${verb} from Floor ${fromFloor} to Floor ${toFloor}`,
+          });
+          i++;
+          continue;
+        }
+
+        // Skybridge crossing
+        if (curr.viaEdge === 'skybridge') {
+          steps.push({
+            icon: 'bridge',
+            text: `Cross Floor ${currNode.floor} Skybridge from Block ${prevNode.block} to Block ${currNode.block}`,
+          });
+          i++;
+          continue;
+        }
+
+        // Arrival at water cooler
+        if (curr.viaEdge === 'cooler_access' && currNode.type === 'cooler') {
+          const landmark = destCooler.hasWashroom
+            ? `near Room ${destCooler.nearRoom} & Washroom`
+            : `near Room ${destCooler.nearRoom} & East Stairwell`;
+          steps.push({
+            icon: 'arrive',
+            text: `Arrive at ${destCooler.code} (${destCooler.wing} Wing) on Block ${destCooler.block} Floor ${destCooler.floor}, ${landmark}`,
+          });
+          i++;
+          continue;
+        }
+
+        i++;
+      }
+
+      return steps;
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D SCENE, ARCHITECTURAL MODELS & CAMERA ENGINE
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(THEMES.light.bg);
+    scene.fog = new THREE.Fog(THEMES.light.fog, 145, 310);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 500);
+    camera.position.set(0, 62, 118);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    controls.minDistance = 16;
+    controls.maxDistance = 210;
+    controls.target.set(0, 7, 0);
+
+    // Smooth camera fly-to state (cancelled on user interaction)
+    let cameraFlyAnim = null;
+    controls.addEventListener('start', () => {
+      cameraFlyAnim = null;
+    });
+
+    function flyCameraTo(targetPos, camPos, duration = 850) {
+      cameraFlyAnim = {
+        startTime: performance.now(),
+        duration,
+        fromPos: camera.position.clone(),
+        toPos: camPos.clone(),
+        fromTarget: controls.target.clone(),
+        toTarget: targetPos.clone(),
+      };
+    }
+
+    function resetCameraOverview() {
+      flyCameraTo(new THREE.Vector3(0, 7, 0), new THREE.Vector3(0, 62, 118), 800);
+    }
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(THEMES.light.ambient, THEMES.light.ambientInt);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(THEMES.light.hemiSky, THEMES.light.hemiGround, THEMES.light.hemiInt);
+    hemiLight.position.set(0, 80, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(THEMES.light.sun, THEMES.light.sunInt);
+    sunLight.position.set(55, 95, 65);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 260;
+    sunLight.shadow.camera.left = -115;
+    sunLight.shadow.camera.right = 115;
+    sunLight.shadow.camera.top = 70;
+    sunLight.shadow.camera.bottom = -70;
+    sunLight.shadow.bias = -0.0004;
+    scene.add(sunLight);
+
+    // Shared Theme-Reactive Materials
+    const mats = {
+      ground: new THREE.MeshStandardMaterial({ color: THEMES.light.ground, roughness: 0.92, metalness: 0.0 }),
+      walkway: new THREE.MeshStandardMaterial({ color: THEMES.light.walkway, roughness: 0.85, metalness: 0.02 }),
+      courtyard: new THREE.MeshStandardMaterial({ color: THEMES.light.courtyard, roughness: 0.95, metalness: 0.0 }),
+      slab: new THREE.MeshStandardMaterial({ color: THEMES.light.slab, roughness: 0.78, metalness: 0.04 }),
+      glass: new THREE.MeshPhysicalMaterial({
+        color: THEMES.light.glass,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.15,
+        metalness: 0.05,
+        depthWrite: false,
+      }),
+      roomBox: new THREE.MeshStandardMaterial({
+        color: THEMES.light.roomBox,
+        transparent: true,
+        opacity: 0.52,
+        roughness: 0.75,
+        depthWrite: false,
+      }),
+      stairGlass: new THREE.MeshStandardMaterial({
+        color: COLORS.stairwell,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.35,
+        depthWrite: false,
+      }),
+      stairStep: new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.7 }),
+      washroom: new THREE.MeshStandardMaterial({
+        color: COLORS.washroom,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.5,
+      }),
+      skybridgeFrame: new THREE.MeshStandardMaterial({ color: COLORS.skybridgeFrame, roughness: 0.6, metalness: 0.15 }),
+      skybridgeGlass: new THREE.MeshPhysicalMaterial({
+        color: COLORS.skybridgeGlass,
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.15,
+        depthWrite: false,
+      }),
+      coolerCabinet: new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.35, metalness: 0.45 }),
+    };
+
+    // Scene Organization Groups
+    const campusGroup = new THREE.Group();
+    scene.add(campusGroup);
+
+    const floorGroups = { 1: [], 2: [], 3: [], 4: [], 5: [] }; // For floor isolation
+    const blockFloorGroups = {}; // block -> { 1: grp, ..., 5: grp }
+    const blockPlinths = {};     // block -> mesh
+    const blockRoofs = {};       // block -> group
+    const skybridgeGroups = [];  // Array<{ group, floor, blockA, blockB }>
+    const nonCoolerShellMeshes = []; // Meshes hidden in Coolers Only mode
+    const roofGroups = [];
+    const facadeMeshes = [];
+    const coolerObjects = new Map(); // coolerId -> { group, beaconMesh, ringMesh, hitMesh, baseY }
+    const interactiveMeshes = []; // For Raycaster
+    const routeGroup = new THREE.Group();
+    scene.add(routeGroup);
+
+    // Helper: Crisp Canvas Texture for Architectural Signage
+    function createSignTexture(text, bgColor, textColor, width = 256, height = 80, fontSize = 36) {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, width - 4, height - 4);
+      ctx.fillStyle = textColor;
+      ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, width / 2, height / 2 + 1);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const wcTexture = createSignTexture('WC', '#0F766E', '#FFFFFF', 96, 64, 34);
+
+    function createLowPolyTree(x, z, scale = 1) {
+      const group = new THREE.Group();
+      const trunkGeo = new THREE.CylinderGeometry(0.18 * scale, 0.28 * scale, 1.4 * scale, 6);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7C6552, roughness: 0.9 });
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      trunk.position.y = 0.7 * scale;
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const foliageMat = new THREE.MeshStandardMaterial({
+        color: Math.random() > 0.5 ? 0x6D9171 : 0x5E8264,
+        roughness: 0.85,
+        flatShading: true,
+      });
+      const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * scale, 0), foliageMat);
+      crown1.position.y = 2.0 * scale;
+      crown1.castShadow = true;
+      crown1.receiveShadow = true;
+      group.add(crown1);
+
+      const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75 * scale, 0), foliageMat);
+      crown2.position.set(0.45 * scale, 2.7 * scale, 0.2 * scale);
+      crown2.castShadow = true;
+      group.add(crown2);
+
+      group.position.set(x, 0, z);
+      return group;
+    }
+
+    // Architectural Street Lamps (glow warmly in Night/Dark Mode)
+    const streetLampBulbs = [];
+    const streetLampHalos = [];
+    const streetLampPools = [];
+    const streetLampLights = [];
+
+    const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 });
+    const lampHeadMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.5, metalness: 0.5 });
+
+    // Soft radial glow texture for ground light pools & lamp halos
+    function createWarmGlowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255, 232, 172, 0.95)');
+      grad.addColorStop(0.35, 'rgba(255, 214, 130, 0.45)');
+      grad.addColorStop(1, 'rgba(255, 200, 100, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const warmGlowTex = createWarmGlowTexture();
+
+    function createStreetLamp(x, z, faceDir = -1, addPointLight = false) {
+      const group = new THREE.Group();
+
+      // Base pedestal
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.55, 8), lampHeadMat);
+      base.position.y = 0.275;
+      base.castShadow = true;
+      group.add(base);
+
+      // Tapered architectural pole
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 5.4, 8), lampPoleMat);
+      pole.position.y = 2.95;
+      pole.castShadow = true;
+      group.add(pole);
+
+      // Cantilevered luminaire arm
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.10, 1.15), lampPoleMat);
+      arm.position.set(0, 5.55, faceDir * 0.52);
+      group.add(arm);
+
+      // Sleek architectural hood
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.85), lampHeadMat);
+      hood.position.set(0, 5.58, faceDir * 1.05);
+      group.add(hood);
+
+      // Warm glowing LED lens
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xE2E8F0,
+        emissive: 0xFFD98A,
+        emissiveIntensity: 0.0,
+        roughness: 0.2,
+      });
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.65), bulbMat);
+      bulb.position.set(0, 5.48, faceDir * 1.05);
+      group.add(bulb);
+      streetLampBulbs.push(bulbMat);
+
+      // Soft warm halo sprite around lamp head (visible at night)
+      const haloMat = new THREE.SpriteMaterial({
+        map: warmGlowTex,
+        color: 0xFFE3A3,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const halo = new THREE.Sprite(haloMat);
+      halo.position.set(0, 5.35, faceDir * 1.05);
+      halo.scale.set(3.8, 3.8, 1);
+      group.add(halo);
+      streetLampHalos.push(haloMat);
+
+      // Soft circular light pool on ground walkway (visible at night)
+      const poolMat = new THREE.MeshBasicMaterial({
+        map: warmGlowTex,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.5), poolMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0, 0.12, faceDir * 1.05);
+      group.add(pool);
+      streetLampPools.push(poolMat);
+
+      // Real warm point light for key walkway lamps (illuminates buildings & trees at night)
+      if (addPointLight) {
+        const ptLight = new THREE.PointLight(0xFFE0A3, 0, 34, 1.5);
+        ptLight.position.set(0, 5.1, faceDir * 1.05);
+        group.add(ptLight);
+        streetLampLights.push(ptLight);
+      }
+
+      group.position.set(x, 0, z);
+      return group;
+    }
+
+    function updateStreetLampsTheme(dark) {
+      for (const m of streetLampBulbs) {
+        m.color.setHex(dark ? 0xFFF3D1 : 0xE2E8F0);
+        m.emissiveIntensity = dark ? 2.4 : 0.0;
+      }
+      for (const m of streetLampHalos) {
+        m.opacity = dark ? 0.72 : 0.0;
+      }
+      for (const m of streetLampPools) {
+        m.opacity = dark ? 0.34 : 0.0;
+      }
+      for (const l of streetLampLights) {
+        l.intensity = dark ? 2.8 : 0.0;
+      }
+    }
+
+    function buildCampusEnvironment() {
+      // Ground plane
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 280), mats.ground);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.05;
+      ground.receiveShadow = true;
+      campusGroup.add(ground);
+
+      // Main South Campus Walkway along Blocks 25-29
+      const mainWalkway = new THREE.Mesh(new THREE.BoxGeometry(188, 0.14, 11), mats.walkway);
+      mainWalkway.position.set(0, 0.02, 13.5);
+      mainWalkway.receiveShadow = true;
+      campusGroup.add(mainWalkway);
+
+      // North Service Walkway
+      const northWalkway = new THREE.Mesh(new THREE.BoxGeometry(184, 0.12, 5.5), mats.walkway);
+      northWalkway.position.set(0, 0.01, -11.5);
+      northWalkway.receiveShadow = true;
+      campusGroup.add(northWalkway);
+
+      // Courtyards & Connecting Paths between Blocks
+      for (let i = 0; i < BLOCKS.length - 1; i++) {
+        const midX = (getBlockCenterX(BLOCKS[i]) + getBlockCenterX(BLOCKS[i + 1])) / 2;
+
+        // Green courtyard lawn patch
+        const lawn = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.12, 10.5), mats.courtyard);
+        lawn.position.set(midX, 0.02, 0);
+        lawn.receiveShadow = true;
+        campusGroup.add(lawn);
+
+        // Crosswalk connecting South walkway through courtyard
+        const crossPath = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.15, 22), mats.walkway);
+        crossPath.position.set(midX, 0.03, 2);
+        crossPath.receiveShadow = true;
+        campusGroup.add(crossPath);
+
+        // Courtyard trees
+        campusGroup.add(createLowPolyTree(midX - 2.6, -3.2, 0.95));
+        campusGroup.add(createLowPolyTree(midX + 2.6, 3.0, 1.05));
+      }
+
+      // Perimeter avenue trees along main walkway
+      const treeXPositions = [-84, -68, -51, -34, -17, 0, 17, 34, 51, 68, 84];
+      for (const tx of treeXPositions) {
+        campusGroup.add(createLowPolyTree(tx, 21.5, 1.0 + (Math.abs(tx) % 3) * 0.08));
+        campusGroup.add(createLowPolyTree(tx, -17.5, 0.9 + (Math.abs(tx) % 2) * 0.15));
+      }
+
+      // Architectural Campus Street Lamps along South Walkway, Courtyards & North Walkway
+      const southLampX = [-78, -51, -34, -17, 0, 17, 34, 51, 78];
+      southLampX.forEach((lx, idx) => {
+        const hasLight = idx % 2 === 0; // 5 real point lights evenly spanning Blocks 25-29
+        campusGroup.add(createStreetLamp(lx, 18.4, -1, hasLight));
+      });
+      const northLampX = [-68, -34, 0, 34, 68];
+      northLampX.forEach((lx, idx) => {
+        campusGroup.add(createStreetLamp(lx, -13.8, 1, idx === 2));
+      });
+    }
+
+    function buildBuildingsAndCoolers() {
+      const roomGeo = new THREE.BoxGeometry(3.15, FLOOR_H - 0.55, 3.9);
+      const roomEdgesGeo = new THREE.EdgesGeometry(roomGeo);
+      const roomLineMat = new THREE.LineBasicMaterial({ color: 0x94A3B8, transparent: true, opacity: 0.35 });
+
+      for (const block of BLOCKS) {
+        const bx = getBlockCenterX(block);
+        blockFloorGroups[block] = {};
+
+        // Concrete plinth base
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(BUILDING_W + 1.0, 0.35, BUILDING_D + 1.0), mats.slab);
+        plinth.position.set(bx, 0.12, 0);
+        plinth.receiveShadow = true;
+        plinth.castShadow = true;
+        campusGroup.add(plinth);
+        blockPlinths[block] = plinth;
+
+        // Build each of the 5 floors
+        for (const floor of FLOORS) {
+          const fy = getFloorBaseY(floor);
+          const fGroup = new THREE.Group();
+          fGroup.position.set(bx, fy, 0);
+          campusGroup.add(fGroup);
+          floorGroups[floor].push(fGroup);
+          blockFloorGroups[block][floor] = fGroup;
+
+          // Concrete floor slab
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(BUILDING_W, 0.24, BUILDING_D), mats.slab);
+          slab.position.y = 0.12;
+          slab.castShadow = true;
+          slab.receiveShadow = true;
+          fGroup.add(slab);
+
+          // Subtle architectural glass perimeter facade (front/back/sides)
+          const facadeFront = new THREE.Mesh(new THREE.PlaneGeometry(BUILDING_W - 0.2, FLOOR_H - 0.28), mats.glass);
+          facadeFront.position.set(0, FLOOR_H / 2 + 0.08, BUILDING_D / 2 + 0.01);
+          fGroup.add(facadeFront);
+          facadeMeshes.push(facadeFront);
+
+          const facadeBack = new THREE.Mesh(new THREE.PlaneGeometry(BUILDING_W - 0.2, FLOOR_H - 0.28), mats.glass);
+          facadeBack.position.set(0, FLOOR_H / 2 + 0.08, -BUILDING_D / 2 - 0.01);
+          facadeBack.rotation.y = Math.PI;
+          fGroup.add(facadeBack);
+          facadeMeshes.push(facadeBack);
+
+          // Corner architectural columns
+          const colGeo = new THREE.BoxGeometry(0.45, FLOOR_H, 0.45);
+          for (const cx of [-BUILDING_W / 2 + 0.22, BUILDING_W / 2 - 0.22]) {
+            for (const cz of [-BUILDING_D / 2 + 0.22, BUILDING_D / 2 - 0.22]) {
+              const col = new THREE.Mesh(colGeo, mats.slab);
+              col.position.set(cx, FLOOR_H / 2, cz);
+              col.castShadow = true;
+              fGroup.add(col);
+            }
+          }
+
+          // 10 Interior Classroom Volumes (X01-X10)
+          for (let r = 1; r <= ROOMS_PER_FLOOR; r++) {
+            const col = Math.floor((r - 1) / 2);
+            const rx = -7.2 + col * 3.6;
+            const rz = r % 2 === 1 ? -3.4 : 3.4;
+
+            const roomMesh = new THREE.Mesh(roomGeo, mats.roomBox);
+            roomMesh.position.set(rx, FLOOR_H / 2 + 0.05, rz);
+            fGroup.add(roomMesh);
+
+            const wire = new THREE.LineSegments(roomEdgesGeo, roomLineMat);
+            wire.position.copy(roomMesh.position);
+            fGroup.add(wire);
+          }
+
+          // West & East Stairwells (with visible stair flights)
+          for (const side of [-1, 1]) {
+            const sx = side * 10.6;
+            const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.3, FLOOR_H - 0.24, 3.6), mats.stairGlass);
+            shaft.position.set(sx, FLOOR_H / 2 + 0.1, 0);
+            fGroup.add(shaft);
+
+            // Stylized stair steps inside shaft
+            for (let s = 0; s < 5; s++) {
+              const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.55), mats.stairStep);
+              step.position.set(sx, 0.4 + s * 0.56, -1.1 + s * 0.52);
+              fGroup.add(step);
+            }
+          }
+
+          // Even Floor Amenities: Washroom beside Room X01 + Water Coolers A & B
+          if (EVEN_FLOORS.includes(floor)) {
+            // Washroom Zone directly beside Room 201 / 401 (West North corner)
+            const wrMesh = new THREE.Mesh(new THREE.BoxGeometry(2.1, FLOOR_H - 0.6, 3.2), mats.washroom);
+            wrMesh.position.set(-10.1, FLOOR_H / 2 + 0.05, -3.9);
+            fGroup.add(wrMesh);
+
+            // Crisp WC architectural badge on North & Front sides of washroom
+            const wcBadgeMat = new THREE.MeshBasicMaterial({ map: wcTexture });
+            const wcSign = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.85), wcBadgeMat);
+            wcSign.position.set(-10.1, FLOOR_H * 0.62, -2.28);
+            fGroup.add(wcSign);
+
+            // Water Coolers A (West) and B (East)
+            for (const suffix of ['A', 'B']) {
+              const cId = `B${block}-F${floor}-${suffix}`;
+              const cData = coolers.get(cId);
+              const localX = cData.pos.x - bx;
+              const localZ = cData.pos.z;
+
+              const cGroup = new THREE.Group();
+              cGroup.position.set(localX, 0.24, localZ);
+
+              // Stainless steel cooler unit
+              const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.35, 0.72), mats.coolerCabinet);
+              body.position.y = 0.68;
+              body.castShadow = true;
+              cGroup.add(body);
+
+              // Status Beacon Sphere floating cleanly above dispenser
+              const statusHex = statusColorHex(cData.status);
+              const beaconMat = new THREE.MeshStandardMaterial({
+                color: statusHex,
+                emissive: statusHex,
+                emissiveIntensity: 0.72,
+                roughness: 0.2,
+              });
+              const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.58, 18, 18), beaconMat);
+              beacon.position.y = 1.98;
+              cGroup.add(beacon);
+
+              // Pulsing architectural halo ring
+              const ringMat = new THREE.MeshBasicMaterial({
+                color: statusHex,
+                transparent: true,
+                opacity: 0.55,
+                side: THREE.DoubleSide,
+              });
+              const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 24), ringMat);
+              ring.rotation.x = -Math.PI / 2;
+              ring.position.y = 1.98;
+              cGroup.add(ring);
+
+              // Generous invisible raycast hit sphere for effortless clicking
+              const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+              const hitSphere = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 12), hitMat);
+              hitSphere.position.y = 1.5;
+              hitSphere.userData = { coolerId: cId };
+              cGroup.add(hitSphere);
+              interactiveMeshes.push(hitSphere);
+
+              fGroup.add(cGroup);
+              coolerObjects.set(cId, {
+                group: cGroup,
+                beacon,
+                ring,
+                hitSphere,
+                baseBeaconY: 1.98,
+                phase: Math.random() * Math.PI * 2,
+              });
+            }
+          }
+        }
+
+        // Rooftop Slab + Parapet + Rooftop Block Sign
+        const roofGroup = new THREE.Group();
+        const roofY = FLOORS.length * FLOOR_H;
+        roofGroup.position.set(bx, roofY, 0);
+
+        const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(BUILDING_W + 0.3, 0.36, BUILDING_D + 0.3), mats.slab);
+        roofSlab.position.y = 0.18;
+        roofSlab.castShadow = true;
+        roofSlab.receiveShadow = true;
+        roofGroup.add(roofSlab);
+
+        // Rooftop architectural signage box ("BLOCK 25" .. "BLOCK 29")
+        const signTex = createSignTexture(`BLOCK ${block}`, '#1E293B', '#F8FAFC', 320, 88, 42);
+        const signBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(7.2, 1.9, 0.36),
+          [
+            mats.skybridgeFrame,
+            mats.skybridgeFrame,
+            mats.skybridgeFrame,
+            mats.skybridgeFrame,
+            new THREE.MeshBasicMaterial({ map: signTex }),
+            new THREE.MeshBasicMaterial({ map: signTex }),
+          ]
+        );
+        signBoard.position.set(0, 1.35, BUILDING_D / 2 - 0.7);
+        signBoard.castShadow = true;
+        roofGroup.add(signBoard);
+
+        campusGroup.add(roofGroup);
+        roofGroups.push(roofGroup);
+        blockRoofs[block] = roofGroup;
+      }
+
+      // Enclosed Skybridges on Floor 4 and Floor 5 between adjacent blocks
+      for (let i = 0; i < BLOCKS.length - 1; i++) {
+        const bA = BLOCKS[i];
+        const bB = BLOCKS[i + 1];
+        const midX = (getBlockCenterX(bA) + getBlockCenterX(bB)) / 2;
+        for (const floor of [4, 5]) {
+          const fy = getFloorBaseY(floor);
+          const bGroup = new THREE.Group();
+          bGroup.position.set(midX, fy, 0);
+
+          const bridgeLen = BLOCK_GAP + 0.4;
+          const bridgeW = 3.4;
+          const bridgeH = FLOOR_H - 0.35;
+
+          // Floor deck & roof
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, 0.26, bridgeW), mats.skybridgeFrame);
+          deck.position.y = 0.13;
+          deck.castShadow = true;
+          deck.receiveShadow = true;
+          bGroup.add(deck);
+
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(bridgeLen, 0.22, bridgeW), mats.skybridgeFrame);
+          roof.position.y = bridgeH;
+          roof.castShadow = true;
+          bGroup.add(roof);
+
+          // Enclosed tinted glass walls
+          const glassF = new THREE.Mesh(new THREE.PlaneGeometry(bridgeLen - 0.2, bridgeH - 0.25), mats.skybridgeGlass);
+          glassF.position.set(0, bridgeH / 2 + 0.08, bridgeW / 2);
+          bGroup.add(glassF);
+
+          const glassB = new THREE.Mesh(new THREE.PlaneGeometry(bridgeLen - 0.2, bridgeH - 0.25), mats.skybridgeGlass);
+          glassB.position.set(0, bridgeH / 2 + 0.08, -bridgeW / 2);
+          glassB.rotation.y = Math.PI;
+          bGroup.add(glassB);
+
+          // Vertical steel mullions
+          for (const mx of [-3.4, 0, 3.4]) {
+            for (const mz of [-bridgeW / 2, bridgeW / 2]) {
+              const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.16, bridgeH, 0.16), mats.skybridgeFrame);
+              mullion.position.set(mx, bridgeH / 2 + 0.06, mz);
+              bGroup.add(mullion);
+            }
+          }
+
+          campusGroup.add(bGroup);
+          floorGroups[floor].push(bGroup);
+          skybridgeGroups.push({ group: bGroup, floor, blockA: bA, blockB: bB });
+        }
+      }
+
+      // Collect non-cooler structural children inside each floor group for Coolers Only mode
+      for (const block of BLOCKS) {
+        for (const floor of FLOORS) {
+          const fGroup = blockFloorGroups[block][floor];
+          for (const child of fGroup.children) {
+            const isCoolerGroup = Array.from(coolerObjects.values()).some((co) => co.group === child);
+            if (!isCoolerGroup) {
+              nonCoolerShellMeshes.push({ mesh: child, block, floor });
+            }
+          }
+        }
+      }
+    }
+
+    // Update a single cooler's 3D beacon color immediately
+    function syncCoolerVisual(coolerId) {
+      const c = coolers.get(coolerId);
+      const obj = coolerObjects.get(coolerId);
+      if (!c || !obj) return;
+      const hex = statusColorHex(c.status);
+      obj.beacon.material.color.setHex(hex);
+      obj.beacon.material.emissive.setHex(hex);
+      obj.ring.material.color.setHex(hex);
+    }
+
+    function syncAllCoolerVisuals() {
+      for (const id of coolers.keys()) {
+        syncCoolerVisual(id);
+      }
+    }
+
+    // =========================================================================
+    // 5. ANIMATED 3D ROUTE RENDERER (TubeGeometry + Traveling Pulse Orb)
+    // =========================================================================
+    let activeRouteCurve = null;
+    let routePulseOrb = null;
+    let routePulseHalo = null;
+    let routePulseProgress = 0;
+
+    function disposeRouteMeshes() {
+      while (routeGroup.children.length > 0) {
+        const child = routeGroup.children[0];
+        routeGroup.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+          else child.material.dispose();
+        }
+      }
+      activeRouteCurve = null;
+      routePulseOrb = null;
+      routePulseHalo = null;
+    }
+
+    function render3DRoute(routeResult) {
+      disposeRouteMeshes();
+      if (!routeResult || routeResult.allBroken || !routeResult.path || routeResult.path.length < 2) {
+        updateProjectedPins(null);
+        return;
+      }
+
+      // Build clean architectural waypoints with slight corner subdivision so CatmullRom hugs corridors tightly
+      const rawPoints = routeResult.path.map((step) => {
+        const n = graphNodes.get(step.nodeId);
+        return new THREE.Vector3(n.x, n.y + 0.45, n.z);
+      });
+
+      const refinedPoints = [rawPoints[0]];
+      for (let i = 1; i < rawPoints.length - 1; i++) {
+        const prev = rawPoints[i - 1];
+        const curr = rawPoints[i];
+        const next = rawPoints[i + 1];
+        const pIn = curr.clone().lerp(prev, 0.16);
+        const pOut = curr.clone().lerp(next, 0.16);
+        refinedPoints.push(pIn, curr, pOut);
+      }
+      refinedPoints.push(rawPoints[rawPoints.length - 1]);
+
+      activeRouteCurve = new THREE.CatmullRomCurve3(refinedPoints, false, 'centripetal', 0.2);
+
+      // Core Royal Blue Tube
+      const tubeSegments = Math.min(260, Math.max(64, refinedPoints.length * 10));
+      const tubeGeo = new THREE.TubeGeometry(activeRouteCurve, tubeSegments, 0.28, 12, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: COLORS.route,
+        emissive: COLORS.route,
+        emissiveIntensity: 0.35,
+        roughness: 0.25,
+      });
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      routeGroup.add(tubeMesh);
+
+      // Start Room Marker Pin (3D vertical beacon)
+      const startPt = rawPoints[0];
+      const startPinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 20);
+      const startPinMat = new THREE.MeshStandardMaterial({ color: COLORS.route, emissive: COLORS.route, emissiveIntensity: 0.3 });
+      const startPin = new THREE.Mesh(startPinGeo, startPinMat);
+      startPin.position.set(startPt.x, startPt.y - 0.15, startPt.z);
+      routeGroup.add(startPin);
+
+      // Traveling Animated Pulse Orb
+      const orbGeo = new THREE.SphereGeometry(0.46, 16, 16);
+      const orbMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+      routePulseOrb = new THREE.Mesh(orbGeo, orbMat);
+      routeGroup.add(routePulseOrb);
+
+      const haloGeo = new THREE.SphereGeometry(0.76, 16, 16);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: COLORS.route,
+        transparent: true,
+        opacity: 0.42,
+      });
+      routePulseHalo = new THREE.Mesh(haloGeo, haloMat);
+      routeGroup.add(routePulseHalo);
+      routePulseProgress = 0;
+
+      // Update projected 2D start & destination pins
+      updateProjectedPins(routeResult);
+
+      // Smoothly focus camera on active route bounding box
+      focusCameraOnRoute(rawPoints);
+    }
+
+    function focusCameraOnRoute(points) {
+      if (!points || points.length === 0) return;
+      const box = new THREE.Box3().setFromPoints(points);
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+
+      const span = Math.max(size.x, size.y * 2.2, size.z * 2, 26);
+      const camPos = new THREE.Vector3(
+        center.x + span * 0.22,
+        Math.max(22, center.y + span * 0.62),
+        center.z + Math.max(36, span * 1.15)
+      );
+      flyCameraTo(center, camPos, 850);
+    }
+
+    // =========================================================================
+    // 6. FLOATING 2D/3D PROJECTED LABELS (Block Titles + Start/Dest Pins)
+    // =========================================================================
+    const blockLabelEls = [];
+    const coolerMiniLabelEls = new Map(); // coolerId -> { el, pos }
+    let startPinEl = null;
+    let destPinEl = null;
+    let activePinCoords = null;
+    let showLabels = true;
+
+    function initProjectedLabels() {
+      labelsLayer.innerHTML = '';
+      blockLabelEls.length = 0;
+
+      for (const block of BLOCKS) {
+        const el = document.createElement('div');
+        el.className = 'map-label';
+        el.textContent = `Block ${block}`;
+        labelsLayer.appendChild(el);
+        blockLabelEls.push({
+          el,
+          pos: new THREE.Vector3(getBlockCenterX(block), FLOORS.length * FLOOR_H + 3.4, 0),
+        });
+      }
+
+      startPinEl = document.createElement('div');
+      startPinEl.className = 'pin-label pin-start hidden';
+      labelsLayer.appendChild(startPinEl);
+
+      destPinEl = document.createElement('div');
+      destPinEl.className = 'pin-label pin-dest-working hidden';
+      labelsLayer.appendChild(destPinEl);
+
+      coolerMiniLabelEls.clear();
+      for (const c of coolers.values()) {
+        const el = document.createElement('div');
+        el.className = 'cooler-mini-label hidden';
+        labelsLayer.appendChild(el);
+        coolerMiniLabelEls.set(c.id, {
+          el,
+          pos: new THREE.Vector3(c.pos.x, c.pos.y + 2.55, c.pos.z),
+        });
+      }
+      refreshCoolerMiniLabels();
+    }
+
+    function refreshCoolerMiniLabels() {
+      for (const c of coolers.values()) {
+        const item = coolerMiniLabelEls.get(c.id);
+        if (!item) continue;
+        const cat = statusCategory(c.status);
+        const dot = cat === 'broken' ? '#EF4444' : cat === 'low' ? '#F59E0B' : '#10B981';
+        const shortWing = c.code === 'Cooler A' ? 'A' : 'B';
+        item.el.innerHTML = `<span style="width:6px;height:6px;border-radius:9999px;background:${dot};display:inline-block;"></span>B${c.block} F${c.floor}-${shortWing}`;
+      }
+    }
+
+    function updateProjectedPins(routeResult) {
+      if (!routeResult || routeResult.allBroken) {
+        activePinCoords = null;
+        startPinEl.classList.add('hidden');
+        destPinEl.classList.add('hidden');
+        return;
+      }
+
+      const startNode = graphNodes.get(`B${routeResult.startBlock}-R${routeResult.startRoom}`);
+      const destC = routeResult.destination;
+      const isLow = statusCategory(destC.status) === 'low';
+
+      startPinEl.textContent = `You: Block ${routeResult.startBlock} (${routeResult.startRoom})`;
+      startPinEl.classList.remove('hidden');
+
+      destPinEl.textContent = `${destC.code} · B${destC.block} F${destC.floor}`;
+      destPinEl.className = `pin-label ${isLow ? 'pin-dest-low' : 'pin-dest-working'}`;
+
+      activePinCoords = {
+        start: new THREE.Vector3(startNode.x, startNode.y + 2.0, startNode.z),
+        dest: new THREE.Vector3(destC.pos.x, destC.pos.y + 2.7, destC.pos.z),
+      };
+    }
+
+    const _projVec = new THREE.Vector3();
+    function projectToScreen(vec3, el) {
+      _projVec.copy(vec3).project(camera);
+      if (_projVec.z > 1) {
+        el.style.opacity = '0';
+        return;
+      }
+      const x = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
+      const y = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.opacity = '1';
+    }
+
+    function updateAllProjectedLabels() {
+      labelsLayer.style.display = showLabels ? 'block' : 'none';
+      if (!showLabels) return;
+
+      for (let i = 0; i < blockLabelEls.length; i++) {
+        const item = blockLabelEls[i];
+        const b = BLOCKS[i];
+        const hideBlockLabel = (soloBlock || coolersOnlyMode) && focusedBlock !== 'all' && focusedBlock !== b;
+        if (hideBlockLabel) {
+          item.el.style.opacity = '0';
+        } else {
+          projectToScreen(item.pos, item.el);
+        }
+      }
+
+      if (activePinCoords && !coolersOnlyMode) {
+        projectToScreen(activePinCoords.start, startPinEl);
+        projectToScreen(activePinCoords.dest, destPinEl);
+      } else if (activePinCoords && coolersOnlyMode) {
+        startPinEl.style.opacity = '0';
+        destPinEl.style.opacity = '0';
+      }
+
+      // Show crisp mini-labels on visible coolers when in Coolers Only mode or focused on a single block
+      const showCoolerBadges = coolersOnlyMode || focusedBlock !== 'all';
+      for (const [id, item] of coolerMiniLabelEls.entries()) {
+        const co = coolerObjects.get(id);
+        const c = coolers.get(id);
+        const visible = showCoolerBadges && co && co.group.visible && (focusedBlock === 'all' || c.block === focusedBlock);
+        if (visible) {
+          item.el.classList.remove('hidden');
+          projectToScreen(item.pos, item.el);
+        } else {
+          item.el.classList.add('hidden');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. RAYCASTING (HOVER TOOLTIP + CLICK TO REPORT)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltipEl = document.getElementById('cooler-tooltip');
+    let hoveredCoolerId = null;
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function getIntersectedCooler(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      // Only intersect visible coolers (respecting floor isolation)
+      const visibleHits = interactiveMeshes.filter((m) => {
+        let p = m;
+        while (p) {
+          if (!p.visible) return false;
+          p = p.parent;
+        }
+        return true;
+      });
+
+      const intersects = raycaster.intersectObjects(visibleHits, false);
+      return intersects.length > 0 ? intersects[0].object.userData.coolerId : null;
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const coolerId = getIntersectedCooler(e.clientX, e.clientY);
+      hoveredCoolerId = coolerId;
+
+      if (coolerId) {
+        const c = coolers.get(coolerId);
+        renderer.domElement.style.cursor = 'pointer';
+
+        document.getElementById('tt-title').textContent = c.label;
+        document.getElementById('tt-loc').textContent = c.locationDesc;
+
+        const badge = document.getElementById('tt-badge');
+        badge.textContent = statusLabel(c.status);
+        const cat = statusCategory(c.status);
+        badge.className = `px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+          cat === 'broken'
+            ? 'bg-red-500/15 text-red-700 dark:text-red-300'
+            : cat === 'low'
+            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+        }`;
+
+        const noteEl = document.getElementById('tt-note');
+        if (c.note) {
+          noteEl.textContent = `"${c.note}"`;
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.classList.add('hidden');
+        }
+
+        // Keep tooltip inside viewport
+        const left = Math.min(window.innerWidth - 270, e.clientX);
+        const top = Math.max(70, Math.min(window.innerHeight - 70, e.clientY));
+        tooltipEl.style.left = `${left}px`;
+        tooltipEl.style.top = `${top}px`;
+        tooltipEl.classList.add('visible');
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        tooltipEl.classList.remove('visible');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (distMoved > 6) return; // User was orbiting/panning
+      const coolerId = getIntersectedCooler(e.clientX, e.clientY);
+      if (coolerId) {
+        tooltipEl.classList.remove('visible');
+        openReportModal(coolerId);
+      }
+    });
+
+    // =========================================================================
+    // 8. UI STATE, CONTROLS, VALIDATION & ISSUE REPORTING
+    // =========================================================================
+    let currentSearch = { block: 26, room: 402 };
+    let activeRouteResult = null;
+    let isXRay = false;
+    let isolatedFloor = 'all';
+    let focusedBlock = 'all'; // 'all' or 25..29
+    let soloBlock = false;
+    let coolersOnlyMode = false;
+    let statusFilter = 'all'; // 'all' | 'working' | 'low' | 'broken'
+    let isAutoOrbit = false;
+    let isDarkTheme = false;
+
+    const blockSelect = document.getElementById('block-select');
+    const roomInput = document.getElementById('room-input');
+    const validationErr = document.getElementById('validation-error');
+    const rerouteBanner = document.getElementById('reroute-banner');
+    const rerouteText = document.getElementById('reroute-text');
+    const noCoolerBanner = document.getElementById('no-cooler-banner');
+    const routeResultsEl = document.getElementById('route-results');
+    const directionsList = document.getElementById('directions-list');
+
+    function validateRoomInput(rawValue) {
+      const trimmed = String(rawValue).trim();
+      if (!/^\d{3}$/.test(trimmed)) {
+        return { valid: false, message: 'Enter a 3-digit room number between 101 and 510.' };
+      }
+      const num = parseInt(trimmed, 10);
+      const floor = Math.floor(num / 100);
+      const roomIdx = num % 100;
+      if (floor < 1 || floor > 5 || roomIdx < 1 || roomIdx > 10) {
+        return {
+          valid: false,
+          message: `Room ${trimmed} does not exist. Valid rooms are X01–X10 on Floors 1–5 (e.g., 101–110, 401–410).`,
+        };
+      }
+      return { valid: true, roomNum: num, floor, roomIdx };
+    }
+
+    function updateCampusStatsAndDirectory() {
+      let working = 0;
+      let low = 0;
+      let broken = 0;
+      for (const c of coolers.values()) {
+        const cat = statusCategory(c.status);
+        if (cat === 'broken') broken++;
+        else if (cat === 'low') low++;
+        else working++;
+      }
+      document.getElementById('count-working').textContent = working;
+      document.getElementById('count-low').textContent = low;
+      document.getElementById('count-broken').textContent = broken;
+
+      // Update directory list
+      const dirList = document.getElementById('directory-list');
+      dirList.innerHTML = '';
+      for (const c of coolers.values()) {
+        const cat = statusCategory(c.status);
+        const dotClass = cat === 'broken' ? 'bg-red-500' : cat === 'low' ? 'bg-amber-500' : 'bg-emerald-500';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-2.5 py-2 rounded-lg bg-slate-900/5 hover:bg-slate-900/10 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-slate-900/5 dark:border-white/10 flex items-center justify-between gap-2 transition-colors';
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">${c.label}</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${c.locationDesc}</div>
+          </div>
+          <span class="flex items-center gap-1 shrink-0 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+            <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+            ${statusLabel(c.status)}
+          </span>
+        `;
+        btn.addEventListener('click', () => {
+          const target = new THREE.Vector3(c.pos.x, c.pos.y + 1, c.pos.z);
+          flyCameraTo(target, new THREE.Vector3(c.pos.x + 12, c.pos.y + 14, c.pos.z + 24), 700);
+          openReportModal(c.id);
+        });
+        dirList.appendChild(btn);
+      }
+    }
+
+    function getStepIconSVG(type) {
+      if (type === 'start') {
+        return `<span class="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">A</span>`;
+      }
+      if (type === 'arrive') {
+        return `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </span>`;
+      }
+      if (type === 'up' || type === 'down') {
+        const d = type === 'up' ? 'M12 19V5m0 0l-6 6m6-6l6 6' : 'M12 5v14m0 0l-6-6m6 6l6-6';
+        return `<span class="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>
+        </span>`;
+      }
+      if (type === 'bridge') {
+        return `<span class="w-5 h-5 rounded-full bg-slate-600 text-white flex items-center justify-center shrink-0">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15h18M5 15V9m14 6V9M5 9h14"/></svg>
+        </span>`;
+      }
+      return `<span class="w-5 h-5 rounded-full bg-blue-500/15 text-brand-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </span>`;
+    }
+
+    function executeWayfinding(block, roomNum, shouldFly = true) {
+      currentSearch = { block, room: roomNum };
+      blockSelect.value = String(block);
+      roomInput.value = String(roomNum);
+      validationErr.classList.add('hidden');
+
+      const result = findBestCoolerRoute(block, roomNum);
+      activeRouteResult = result;
+
+      if (!result || result.allBroken) {
+        rerouteBanner.classList.add('hidden');
+        routeResultsEl.classList.add('hidden');
+        noCoolerBanner.classList.remove('hidden');
+        disposeRouteMeshes();
+        updateProjectedPins(null);
+        return;
+      }
+
+      noCoolerBanner.classList.add('hidden');
+      routeResultsEl.classList.remove('hidden');
+
+      // Reroute Banner
+      if (result.reroutedFrom) {
+        const rf = result.reroutedFrom;
+        rerouteText.textContent = `Nearest cooler at Block ${rf.block} Floor ${rf.floor} (${rf.code}) is out of service — automatically rerouted to Block ${result.destination.block} Floor ${result.destination.floor} (${result.destination.code}).`;
+        rerouteBanner.classList.remove('hidden');
+      } else {
+        rerouteBanner.classList.add('hidden');
+      }
+
+      // Destination Card
+      const dest = result.destination;
+      document.getElementById('dest-title').textContent = dest.label;
+      document.getElementById('dest-subtitle').textContent = dest.locationDesc;
+
+      const pill = document.getElementById('dest-status-pill');
+      const cat = statusCategory(dest.status);
+      pill.textContent = statusLabel(dest.status);
+      pill.className = `shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+        cat === 'low'
+          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+      }`;
+
+      document.getElementById('stat-time').textContent = `~${result.walkSeconds} sec`;
+      document.getElementById('stat-dist').textContent = `${result.distanceMeters} m`;
+      document.getElementById('stat-bridge').textContent = result.usesSkybridge ? 'Yes (F4/F5)' : 'No';
+
+      // Turn-by-Turn List
+      directionsList.innerHTML = '';
+      result.directions.forEach((step) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2.5 text-[11.5px] leading-snug text-slate-700 dark:text-slate-200';
+        li.innerHTML = `${getStepIconSVG(step.icon)}<span class="pt-0.5">${step.text}</span>`;
+        directionsList.appendChild(li);
+      });
+
+      // Render 3D Path
+      render3DRoute(result);
+      if (!shouldFly) {
+        cameraFlyAnim = null;
+      }
+    }
+
+    // Form Submit
+    document.getElementById('route-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const block = parseInt(blockSelect.value, 10);
+      const check = validateRoomInput(roomInput.value);
+      if (!check.valid) {
+        validationErr.textContent = check.message;
+        validationErr.classList.remove('hidden');
+        return;
+      }
+      executeWayfinding(block, check.roomNum, true);
+    });
+
+    // Clear validation error on typing
+    roomInput.addEventListener('input', () => {
+      if (!validationErr.classList.contains('hidden')) {
+        validationErr.classList.add('hidden');
+      }
+    });
+
+    // Quick-Pick Demo Presets
+    document.querySelectorAll('.quick-pick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const b = parseInt(btn.dataset.block, 10);
+        const r = parseInt(btn.dataset.room, 10);
+        // If a floor filter was hiding the route, reset to All so user sees full path clearly
+        if (isolatedFloor !== 'all') setFloorFilter('all');
+        executeWayfinding(b, r, true);
+      });
+    });
+
+    // Refocus Camera Button
+    document.getElementById('focus-route-btn').addEventListener('click', () => {
+      if (activeRouteResult && !activeRouteResult.allBroken) {
+        const pts = activeRouteResult.path.map((s) => {
+          const n = graphNodes.get(s.nodeId);
+          return new THREE.Vector3(n.x, n.y, n.z);
+        });
+        focusCameraOnRoute(pts);
+      }
+    });
+
+    // Report Active Route Cooler Button
+    document.getElementById('report-active-btn').addEventListener('click', () => {
+      if (activeRouteResult && activeRouteResult.destination) {
+        openReportModal(activeRouteResult.destination.id);
+      }
+    });
+
+    // Directory Toggle
+    const directoryView = document.getElementById('directory-view');
+    document.getElementById('toggle-directory-btn').addEventListener('click', () => {
+      directoryView.classList.toggle('hidden');
+    });
+    document.getElementById('close-directory-btn').addEventListener('click', () => {
+      directoryView.classList.add('hidden');
+    });
+
+    // Panel Hide / Show Toggle (Desktop & Mobile)
+    const leftHudCard = document.getElementById('left-hud-card');
+    const panelToggleBtn = document.getElementById('mobile-panel-toggle');
+    const mobileToggleLabel = document.getElementById('mobile-toggle-label');
+    const iconHide = document.getElementById('panel-toggle-icon-hide');
+    const iconShow = document.getElementById('panel-toggle-icon-show');
+    panelToggleBtn.addEventListener('click', () => {
+      const hidden = leftHudCard.classList.toggle('hidden');
+      mobileToggleLabel.textContent = hidden ? 'Show Wayfinder' : 'Hide Wayfinder';
+      panelToggleBtn.setAttribute('aria-expanded', String(!hidden));
+      iconHide.classList.toggle('hidden', hidden);
+      iconShow.classList.toggle('hidden', !hidden);
+    });
+
+    // Unified 3D Scene Visibility Engine (Floor + Block Focus + Solo + Coolers Only + Status)
+    function applySceneVisibility() {
+      const showAllFloors = isolatedFloor === 'all';
+      const targetFloor = showAllFloors ? null : parseInt(isolatedFloor, 10);
+      const isolateSingleBlock = (soloBlock || coolersOnlyMode) && focusedBlock !== 'all';
+
+      for (const b of BLOCKS) {
+        const blockVisible = !isolateSingleBlock || b === focusedBlock;
+
+        // Plinth visibility
+        if (blockPlinths[b]) {
+          blockPlinths[b].visible = blockVisible;
+        }
+
+        // Roof visibility
+        if (blockRoofs[b]) {
+          blockRoofs[b].visible = blockVisible && showAllFloors && !coolersOnlyMode;
+        }
+
+        // Floors visibility
+        for (const f of FLOORS) {
+          const fGroup = blockFloorGroups[b] && blockFloorGroups[b][f];
+          if (!fGroup) continue;
+          const floorMatches = showAllFloors || f === targetFloor;
+          // In Coolers Only mode, only keep even floors (2 & 4) active
+          const coolersOnlyFloorOk = !coolersOnlyMode || EVEN_FLOORS.includes(f);
+          fGroup.visible = blockVisible && floorMatches && coolersOnlyFloorOk;
+        }
+      }
+
+      // Non-cooler structural shells (hide in Coolers Only mode so ONLY water coolers stand out)
+      for (const item of nonCoolerShellMeshes) {
+        item.mesh.visible = !coolersOnlyMode;
+      }
+
+      // Skybridges
+      for (const sb of skybridgeGroups) {
+        const floorOk = showAllFloors || sb.floor === targetFloor;
+        const blockOk = !isolateSingleBlock;
+        sb.group.visible = floorOk && blockOk && !coolersOnlyMode;
+      }
+
+      // Water cooler beacons (apply status filter + block/floor visibility)
+      for (const [id, c] of coolers.entries()) {
+        const co = coolerObjects.get(id);
+        if (!co) continue;
+        const statusOk = statusFilter === 'all' || statusCategory(c.status) === statusFilter;
+        const blockOk = !isolateSingleBlock || c.block === focusedBlock;
+        const floorOk = showAllFloors || c.floor === targetFloor;
+        co.group.visible = statusOk && blockOk && floorOk;
+      }
+
+      // Hide route tube in Coolers Only mode so user gets a pure water-cooler view
+      routeGroup.visible = !coolersOnlyMode;
+    }
+
+    // Floor Isolation Controls
+    function setFloorFilter(floorVal) {
+      isolatedFloor = floorVal;
+      document.querySelectorAll('.floor-btn').forEach((btn) => {
+        const active = btn.dataset.floor === String(floorVal);
+        btn.className = active
+          ? 'floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors'
+          : 'floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors';
+      });
+      applySceneVisibility();
+    }
+
+    document.querySelectorAll('.floor-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setFloorFilter(btn.dataset.floor));
+    });
+
+    // Block Focus Controls + Per-Block Water Cooler Picker
+    const soloBlockBtn = document.getElementById('solo-block-btn');
+    const coolersOnlyBtn = document.getElementById('coolers-only-btn');
+    const blockCoolersBar = document.getElementById('block-coolers-bar');
+    const blockCoolersTitle = document.getElementById('block-coolers-title');
+    const blockCoolersBtns = document.getElementById('block-coolers-btns');
+
+    function renderBlockCoolersBar() {
+      if (focusedBlock === 'all') {
+        blockCoolersBar.classList.add('hidden');
+        return;
+      }
+      blockCoolersBar.classList.remove('hidden');
+      blockCoolersTitle.textContent = `Block ${focusedBlock} Coolers:`;
+      blockCoolersBtns.innerHTML = '';
+
+      const blockCoolers = Array.from(coolers.values()).filter((c) => c.block === focusedBlock);
+      for (const c of blockCoolers) {
+        const cat = statusCategory(c.status);
+        const dotClass = cat === 'broken' ? 'bg-red-500' : cat === 'low' ? 'bg-amber-500' : 'bg-emerald-500';
+        const shortWing = c.code === 'Cooler A' ? 'A' : 'B';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-900/5 hover:bg-brand-600 hover:text-white dark:bg-white/10 dark:hover:bg-brand-600 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1.5';
+        btn.title = `Fly camera to ${c.label} (${statusLabel(c.status)})`;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span>F${c.floor}-${shortWing}</span>`;
+        btn.addEventListener('click', () => focusSingleCooler(c.id));
+        blockCoolersBtns.appendChild(btn);
+      }
+
+      // Quick "All 4 Coolers" button for this block
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-semibold text-brand-600 dark:text-blue-400 hover:bg-brand-600/10 transition-colors';
+      allBtn.textContent = 'Frame All 4';
+      allBtn.addEventListener('click', () => {
+        if (!coolersOnlyMode) {
+          coolersOnlyMode = true;
+          updateFocusModeButtons();
+          applySceneVisibility();
+        }
+        flyToBlock(focusedBlock, true);
+      });
+      blockCoolersBtns.appendChild(allBtn);
+    }
+
+    function flyToBlock(blockNum, closerForCoolers = false) {
+      const bx = getBlockCenterX(blockNum);
+      const target = new THREE.Vector3(bx, 8.0, 0);
+      const camPos = closerForCoolers
+        ? new THREE.Vector3(bx + 12, 18, 28)
+        : new THREE.Vector3(bx + 16, 24, 38);
+      flyCameraTo(target, camPos, 800);
+    }
+
+    function focusSingleCooler(coolerId) {
+      const c = coolers.get(coolerId);
+      if (!c) return;
+      const target = new THREE.Vector3(c.pos.x, c.pos.y + 1.2, c.pos.z);
+      const sideOffset = c.wing === 'West' ? -8 : 8;
+      const camPos = new THREE.Vector3(c.pos.x + sideOffset, c.pos.y + 7.5, c.pos.z + 14);
+      flyCameraTo(target, camPos, 720);
+      showToast(`Focused on ${c.label} (${statusLabel(c.status)}) — click beacon to update.`);
+    }
+
+    function updateFocusModeButtons() {
+      document.querySelectorAll('.block-focus-btn').forEach((btn) => {
+        const active = btn.dataset.focusBlock === String(focusedBlock);
+        btn.className = active
+          ? 'block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors'
+          : 'block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors';
+      });
+
+      soloBlockBtn.className = soloBlock
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors';
+
+      coolersOnlyBtn.className = coolersOnlyMode
+        ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white transition-colors flex items-center gap-1.5'
+        : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors flex items-center gap-1.5';
+    }
+
+    function setFocusedBlock(blockVal) {
+      focusedBlock = blockVal === 'all' ? 'all' : parseInt(blockVal, 10);
+      if (focusedBlock === 'all') {
+        soloBlock = false;
+      }
+      updateFocusModeButtons();
+      renderBlockCoolersBar();
+      applySceneVisibility();
+
+      if (focusedBlock === 'all') {
+        resetCameraOverview();
+      } else {
+        flyToBlock(focusedBlock, coolersOnlyMode);
+      }
+    }
+
+    document.querySelectorAll('.block-focus-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setFocusedBlock(btn.dataset.focusBlock));
+    });
+
+    soloBlockBtn.addEventListener('click', () => {
+      if (focusedBlock === 'all') {
+        // Default to current search block if none picked yet
+        focusedBlock = currentSearch.block;
+        soloBlock = true;
+        renderBlockCoolersBar();
+        flyToBlock(focusedBlock, coolersOnlyMode);
+      } else {
+        soloBlock = !soloBlock;
+      }
+      updateFocusModeButtons();
+      applySceneVisibility();
+    });
+
+    coolersOnlyBtn.addEventListener('click', () => {
+      coolersOnlyMode = !coolersOnlyMode;
+      updateFocusModeButtons();
+      applySceneVisibility();
+      if (coolersOnlyMode) {
+        if (focusedBlock !== 'all') {
+          flyToBlock(focusedBlock, true);
+          showToast(`Showing only water coolers in Block ${focusedBlock}.`);
+        } else {
+          showToast('Showing only all 20 campus water coolers.');
+        }
+      }
+    });
+
+    // Clickable Status Filter Buttons (Working / Low / Out)
+    document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.statusFilter;
+        statusFilter = statusFilter === chosen ? 'all' : chosen;
+        document.querySelectorAll('.status-filter-btn').forEach((b) => {
+          const active = b.dataset.statusFilter === statusFilter;
+          b.classList.toggle('ring-2', active);
+          b.classList.toggle('ring-brand-600', active);
+          b.classList.toggle('bg-brand-600/10', active);
+        });
+        applySceneVisibility();
+      });
+    });
+
+    // Top-Down Architectural Blueprint View
+    document.getElementById('topdown-cam-btn').addEventListener('click', () => {
+      const cx = focusedBlock === 'all' ? 0 : getBlockCenterX(focusedBlock);
+      const height = focusedBlock === 'all' ? 145 : 54;
+      flyCameraTo(new THREE.Vector3(cx, 4, 0), new THREE.Vector3(cx, height, 4), 850);
+    });
+
+    // Auto-Orbit Turntable Toggle
+    const autoOrbitBtn = document.getElementById('auto-orbit-btn');
+    function setAutoOrbit(enabled) {
+      isAutoOrbit = enabled;
+      controls.autoRotate = enabled;
+      controls.autoRotateSpeed = 1.4;
+      autoOrbitBtn.className = enabled
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors';
+    }
+    autoOrbitBtn.addEventListener('click', () => setAutoOrbit(!isAutoOrbit));
+
+    // Floating Labels Toggle
+    const labelsToggleBtn = document.getElementById('labels-toggle-btn');
+    labelsToggleBtn.addEventListener('click', () => {
+      showLabels = !showLabels;
+      labelsToggleBtn.className = showLabels
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-900/10 dark:bg-white/15 text-slate-800 dark:text-white transition-colors'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors';
+    });
+
+    // X-Ray / Cutaway Mode
+    const xrayBtn = document.getElementById('xray-toggle-btn');
+    function applyXRayState() {
+      mats.glass.opacity = isXRay ? 0.06 : 0.28;
+      mats.roomBox.opacity = isXRay ? 0.16 : 0.52;
+      mats.slab.transparent = isXRay;
+      mats.slab.opacity = isXRay ? 0.58 : 1.0;
+      mats.slab.needsUpdate = true;
+
+      xrayBtn.className = isXRay
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors flex items-center gap-1'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors flex items-center gap-1';
+    }
+
+    xrayBtn.addEventListener('click', () => {
+      isXRay = !isXRay;
+      applyXRayState();
+    });
+
+    // Reset Camera Overview (also clears Solo / Coolers Only / Block Focus cleanly)
+    document.getElementById('reset-cam-btn').addEventListener('click', () => {
+      focusedBlock = 'all';
+      soloBlock = false;
+      coolersOnlyMode = false;
+      statusFilter = 'all';
+      setAutoOrbit(false);
+      document.querySelectorAll('.status-filter-btn').forEach((b) => {
+        b.classList.remove('ring-2', 'ring-brand-600', 'bg-brand-600/10');
+      });
+      setFloorFilter('all');
+      updateFocusModeButtons();
+      renderBlockCoolersBar();
+      applySceneVisibility();
+      resetCameraOverview();
+    });
+
+    // Keyboard Shortcuts (ignored when typing in inputs/textarea)
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const key = e.key.toLowerCase();
+      if (key === 'escape') {
+        closeReportModal();
+      } else if (key === 'h') {
+        panelToggleBtn.click();
+      } else if (key === 'x') {
+        xrayBtn.click();
+      } else if (key === 'c') {
+        coolersOnlyBtn.click();
+      } else if (key === 'r') {
+        autoOrbitBtn.click();
+      } else if (key === 't') {
+        document.getElementById('topdown-cam-btn').click();
+      } else if (key === 'o') {
+        document.getElementById('reset-cam-btn').click();
+      }
+    });
+
+    // Architectural Light / Dark Theme Toggle
+    function applyTheme(dark) {
+      isDarkTheme = dark;
+      document.documentElement.classList.toggle('dark', dark);
+      document.getElementById('theme-icon-moon').classList.toggle('hidden', dark);
+      document.getElementById('theme-icon-sun').classList.toggle('hidden', !dark);
+
+      const t = dark ? THEMES.dark : THEMES.light;
+      scene.background.setHex(t.bg);
+      scene.fog.color.setHex(t.fog);
+      mats.ground.color.setHex(t.ground);
+      mats.walkway.color.setHex(t.walkway);
+      mats.courtyard.color.setHex(t.courtyard);
+      mats.slab.color.setHex(t.slab);
+      mats.glass.color.setHex(t.glass);
+      mats.roomBox.color.setHex(t.roomBox);
+
+      ambientLight.color.setHex(t.ambient);
+      ambientLight.intensity = t.ambientInt;
+      sunLight.color.setHex(t.sun);
+      sunLight.intensity = t.sunInt;
+      hemiLight.color.setHex(t.hemiSky);
+      hemiLight.groundColor.setHex(t.hemiGround);
+      hemiLight.intensity = t.hemiInt;
+      updateStreetLampsTheme(dark);
+    }
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      applyTheme(!isDarkTheme);
+    });
+
+    // Reset Demo Data
+    document.getElementById('reset-demo-btn').addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_err) {
+        // Ignore
+      }
+      buildDefaultCoolers();
+      saveCoolerState();
+      syncAllCoolerVisuals();
+      refreshCoolerMiniLabels();
+      renderBlockCoolersBar();
+      applySceneVisibility();
+      updateCampusStatsAndDirectory();
+      executeWayfinding(currentSearch.block, currentSearch.room, true);
+      showToast('Demo data reset to default campus seed.');
+    });
+
+    // Issue Reporting Modal
+    const reportModal = document.getElementById('report-modal');
+    const modalCoolerIdInput = document.getElementById('modal-cooler-id');
+    const modalNoteInput = document.getElementById('modal-note');
+
+    function openReportModal(coolerId) {
+      const c = coolers.get(coolerId);
+      if (!c) return;
+      modalCoolerIdInput.value = coolerId;
+      document.getElementById('modal-cooler-title').textContent = c.label;
+      document.getElementById('modal-cooler-sub').textContent = c.locationDesc;
+      modalNoteInput.value = c.note || '';
+
+      const radio = document.querySelector(`input[name="cooler-status"][value="${c.status}"]`);
+      if (radio) radio.checked = true;
+
+      reportModal.classList.remove('hidden');
+      reportModal.classList.add('flex');
+    }
+
+    function closeReportModal() {
+      reportModal.classList.add('hidden');
+      reportModal.classList.remove('flex');
+    }
+
+    document.getElementById('modal-close-btn').addEventListener('click', closeReportModal);
+    document.getElementById('modal-cancel-btn').addEventListener('click', closeReportModal);
+    reportModal.addEventListener('click', (e) => {
+      if (e.target === reportModal) closeReportModal();
+    });
+
+    document.getElementById('report-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const coolerId = modalCoolerIdInput.value;
+      const selected = document.querySelector('input[name="cooler-status"]:checked');
+      if (!coolerId || !selected || !coolers.has(coolerId)) return;
+
+      const c = coolers.get(coolerId);
+      const prevDestId = activeRouteResult && activeRouteResult.destination ? activeRouteResult.destination.id : null;
+
+      c.status = selected.value;
+      c.note = modalNoteInput.value.trim();
+
+      saveCoolerState();
+      syncCoolerVisual(coolerId);
+      refreshCoolerMiniLabels();
+      renderBlockCoolersBar();
+      applySceneVisibility();
+      updateCampusStatsAndDirectory();
+      closeReportModal();
+
+      // Immediately recalculate route so broken active destination reroutes live
+      const wasActiveDestBroken = prevDestId === coolerId && c.status === 'broken';
+      executeWayfinding(currentSearch.block, currentSearch.room, wasActiveDestBroken);
+
+      if (wasActiveDestBroken) {
+        showToast(`${c.label} marked out of service — route automatically recalculated.`);
+      } else {
+        showToast(`Updated ${c.label} to ${statusLabel(c.status)}.`);
+      }
+    });
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(message) {
+      const box = document.getElementById('toast-container');
+      box.innerHTML = `<div class="glass-panel rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white shadow-lg border border-slate-900/15 dark:border-white/15">${message}</div>`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.innerHTML = '';
+      }, 3400);
+    }
+
+    // =========================================================================
+    // 9. ANIMATION LOOP & RESIZE HANDLING
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Smooth camera fly-to easing (cubic ease-out)
+      if (cameraFlyAnim) {
+        const t = Math.min(1, (performance.now() - cameraFlyAnim.startTime) / cameraFlyAnim.duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(cameraFlyAnim.fromPos, cameraFlyAnim.toPos, ease);
+        controls.target.lerpVectors(cameraFlyAnim.fromTarget, cameraFlyAnim.toTarget, ease);
+        if (t >= 1) cameraFlyAnim = null;
+      }
+
+      controls.update();
+
+      // Gentle architectural pulse on all 20 water cooler beacons
+      for (const [id, obj] of coolerObjects.entries()) {
+        const isHovered = id === hoveredCoolerId;
+        const wave = Math.sin(elapsed * 2.6 + obj.phase);
+        const targetScale = isHovered ? 1.38 : 1.0 + wave * 0.08;
+        obj.beacon.scale.setScalar(targetScale);
+        obj.beacon.position.y = obj.baseBeaconY + wave * 0.08;
+
+        const ringPulse = (elapsed * 0.85 + obj.phase) % 1;
+        obj.ring.scale.setScalar(0.85 + ringPulse * 0.95);
+        obj.ring.material.opacity = (1 - ringPulse) * 0.6;
+      }
+
+      // Animate glowing pulse orb continuously along the 3D route
+      if (activeRouteCurve && routePulseOrb && routePulseHalo) {
+        routePulseProgress = (routePulseProgress + dt * 0.24) % 1;
+        const pos = activeRouteCurve.getPointAt(routePulseProgress);
+        routePulseOrb.position.copy(pos);
+        routePulseHalo.position.copy(pos);
+      }
+
+      renderer.render(scene, camera);
+      updateAllProjectedLabels();
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    loadCoolerState();
+    buildNavigationGraph();
+    buildCampusEnvironment();
+    buildBuildingsAndCoolers();
+    initProjectedLabels();
+    updateCampusStatsAndDirectory();
+
+    // Launch with Block 26 (Room 402) active so rerouting & 3D pathfinding are immediately visible
+    executeWayfinding(26, 402, true);
+    animate();
+  </script>
+</body>
+</html>
