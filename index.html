@@ -73,10 +73,12 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       user-select: none;
+      overscroll-behavior: none;
     }
 
     #canvas-container {
@@ -85,6 +87,15 @@
       width: 100%;
       height: 100%;
       z-index: 0;
+      touch-action: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
 
     .glass-panel {
@@ -241,42 +252,57 @@
     <p class="text-[10px] text-brand-600 dark:text-brand-400 font-medium mt-1.5">Click beacon to report or update status</p>
   </div>
 
-  <!-- LEFT FLOATING HUD: Search & Turn-by-Turn Navigation -->
-  <aside id="left-hud" class="fixed top-4 left-4 bottom-4 z-20 flex flex-col w-[348px] max-w-[calc(100vw-2rem)] pointer-events-none transition-transform duration-300">
-    <!-- Panel Hide / Show Toggle (Desktop & Mobile) -->
-    <button id="mobile-panel-toggle" type="button" aria-expanded="true" title="Hide or show the Wayfinder panel to view the full 3D map" class="pointer-events-auto self-start mb-2 glass-panel rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-2 text-slate-800 dark:text-slate-100 hover:bg-white/95 dark:hover:bg-slate-800/95 transition-colors shadow-sm">
-      <svg id="panel-toggle-icon-hide" class="w-4 h-4 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-      <svg id="panel-toggle-icon-show" class="w-4 h-4 text-brand-600 dark:text-blue-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
-      <span id="mobile-toggle-label">Hide Wayfinder</span>
-    </button>
+  <!-- RESPONSIVE WAYFINDER HUD: Left Sidebar on Desktop, Bottom Sheet on Mobile -->
+  <aside id="left-hud" class="fixed bottom-3 inset-x-3 md:inset-x-auto md:top-4 md:left-4 md:bottom-4 z-20 flex flex-col justify-end md:justify-start md:w-[356px] max-h-[70dvh] md:max-h-[calc(100dvh-2rem)] pointer-events-none transition-all duration-300">
+    <!-- Panel Hide / Show Toggle Bar (Desktop & Mobile) -->
+    <div class="flex items-center gap-2 mb-2 pointer-events-none">
+      <button id="mobile-panel-toggle" type="button" aria-expanded="true" title="Hide or show the Wayfinder panel to view the full 3D map" class="pointer-events-auto glass-panel rounded-xl px-3 py-2 md:py-1.5 text-xs font-semibold flex items-center gap-2 text-slate-800 dark:text-slate-100 hover:bg-white/95 dark:hover:bg-slate-800/95 transition-colors shadow-sm">
+        <svg id="panel-toggle-icon-hide" class="w-4 h-4 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <svg id="panel-toggle-icon-show" class="w-4 h-4 text-brand-600 dark:text-blue-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span id="mobile-toggle-label">Hide Wayfinder</span>
+      </button>
+      <!-- Mobile Compact Active Route Pill (visible when panel is collapsed on mobile) -->
+      <div id="mobile-mini-route" class="hidden md:hidden pointer-events-auto glass-panel rounded-xl px-2.5 py-2 text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate flex-1"></div>
+    </div>
 
-    <div id="left-hud-card" class="glass-panel rounded-2xl flex flex-col max-h-full overflow-hidden pointer-events-auto">
-      <!-- Brand Header -->
-      <div class="px-4 pt-4 pb-3 border-b border-slate-900/10 dark:border-white/10">
+    <div id="left-hud-card" class="glass-panel rounded-2xl flex flex-col min-h-0 max-h-full overflow-hidden pointer-events-auto">
+      <!-- Brand Header + Segmented View Tabs -->
+      <div class="px-4 pt-3.5 pb-2.5 border-b border-slate-900/10 dark:border-white/10 shrink-0 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
               </svg>
             </div>
-            <div>
+            <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="font-mono text-[10px] font-semibold tracking-wider uppercase text-brand-600 dark:text-blue-400">LPU Phagwara</span>
                 <span class="text-slate-300 dark:text-slate-600">•</span>
                 <span class="font-mono text-[10px] font-medium text-slate-500 dark:text-slate-400">Blocks 25–29</span>
               </div>
-              <h1 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Smart Hydration Wayfinder</h1>
+              <h1 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Smart Hydration Wayfinder</h1>
             </div>
           </div>
-          <button id="toggle-directory-btn" type="button" title="Browse all 20 coolers" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
+          <button id="toggle-directory-btn" type="button" title="Browse all 20 coolers" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+          </button>
+        </div>
+
+        <!-- Segmented Tab Switch: Wayfinder vs Coolers List -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/5 dark:bg-slate-800/80 border border-slate-900/5 dark:border-white/10" role="tablist">
+          <button id="tab-wayfinder-btn" type="button" role="tab" aria-selected="true" class="py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all">
+            Route &amp; Search
+          </button>
+          <button id="tab-directory-btn" type="button" role="tab" aria-selected="false" class="py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+            Coolers List (20)
           </button>
         </div>
       </div>
 
       <!-- Scrollable Body -->
-      <div class="overflow-y-auto custom-scroll p-4 space-y-4">
+      <div class="overflow-y-auto custom-scroll p-3.5 sm:p-4 space-y-3.5">
+        <div id="wayfinder-tab-pane" class="space-y-3.5">
 
         <!-- Location Input Form -->
         <form id="route-form" class="space-y-3" novalidate>
@@ -388,59 +414,75 @@
           </div>
         </div>
 
-        <!-- Cooler Directory View (Toggleable) -->
-        <div id="directory-view" class="hidden space-y-2.5 pt-2 border-t border-slate-900/10 dark:border-white/10">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-slate-800 dark:text-slate-200">All 20 Campus Coolers</span>
-            <button id="close-directory-btn" type="button" class="text-[11px] text-brand-600 dark:text-blue-400 font-semibold hover:underline">Hide</button>
+        </div><!-- /wayfinder-tab-pane -->
+
+        <!-- Cooler Directory View (Dedicated Tab with Block Filters) -->
+        <div id="directory-view" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11.5px] font-bold text-slate-800 dark:text-slate-100">Campus Coolers Directory</span>
+            <button id="close-directory-btn" type="button" class="text-[11px] text-brand-600 dark:text-blue-400 font-semibold hover:underline">Back to Route</button>
           </div>
-          <div id="directory-list" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="Filter cooler list by block">
+            <button type="button" data-dir-block="all" class="dir-block-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors">All (20)</button>
+            <button type="button" data-dir-block="25" class="dir-block-btn shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700 transition-colors">B25</button>
+            <button type="button" data-dir-block="26" class="dir-block-btn shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700 transition-colors">B26</button>
+            <button type="button" data-dir-block="27" class="dir-block-btn shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700 transition-colors">B27</button>
+            <button type="button" data-dir-block="28" class="dir-block-btn shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700 transition-colors">B28</button>
+            <button type="button" data-dir-block="29" class="dir-block-btn shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700 transition-colors">B29</button>
+          </div>
+          <div id="directory-list" class="space-y-1.5 pr-0.5"></div>
         </div>
 
       </div>
     </div>
   </aside>
 
-  <!-- TOP-RIGHT FLOATING HUD: Live Stats, Floor Isolation, X-Ray, Theme -->
-  <div class="fixed top-4 right-4 z-20 flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)] pointer-events-none">
+  <!-- TOP-RIGHT FLOATING HUD: Full Top Bar on Mobile, Floating Controls on Desktop -->
+  <div id="top-right-hud" class="fixed top-3 inset-x-3 md:inset-x-auto md:top-4 md:right-4 z-20 flex flex-col items-stretch md:items-end gap-2 md:max-w-[calc(100vw-25rem)] pointer-events-none">
 
-    <!-- Row 1: Live Hydration Counters (Clickable Filters) + Theme + Reset -->
-    <div class="glass-panel rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2 pointer-events-auto">
-      <div class="flex items-center gap-1 text-xs" role="group" aria-label="Filter coolers by status">
-        <button type="button" data-status-filter="working" class="status-filter-btn flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Working coolers only">
+    <!-- Row 1: Live Hydration Counters (Clickable Filters) + Theme + Reset + Mobile 3D Tools Toggle -->
+    <div class="glass-panel rounded-2xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between md:justify-end gap-2 pointer-events-auto">
+      <div class="flex items-center gap-0.5 sm:gap-1 text-xs" role="group" aria-label="Filter coolers by status">
+        <button type="button" data-status-filter="working" class="status-filter-btn flex items-center gap-1.5 px-1.5 sm:px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Working coolers only">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
           <span class="font-mono font-bold text-slate-900 dark:text-white" id="count-working">15</span>
-          <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">Working</span>
+          <span class="hidden lg:inline text-[11px] text-slate-500 dark:text-slate-400">Working</span>
         </button>
-        <button type="button" data-status-filter="low" class="status-filter-btn flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Low/Warm coolers only">
+        <button type="button" data-status-filter="low" class="status-filter-btn flex items-center gap-1.5 px-1.5 sm:px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Low/Warm coolers only">
           <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
           <span class="font-mono font-bold text-slate-900 dark:text-white" id="count-low">2</span>
-          <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">Low/Warm</span>
+          <span class="hidden lg:inline text-[11px] text-slate-500 dark:text-slate-400">Low/Warm</span>
         </button>
-        <button type="button" data-status-filter="broken" class="status-filter-btn flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Out of Service coolers only">
+        <button type="button" data-status-filter="broken" class="status-filter-btn flex items-center gap-1.5 px-1.5 sm:px-2 py-1 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors" title="Click to filter Out of Service coolers only">
           <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
           <span class="font-mono font-bold text-slate-900 dark:text-white" id="count-broken">3</span>
-          <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">Out</span>
+          <span class="hidden lg:inline text-[11px] text-slate-500 dark:text-slate-400">Out</span>
         </button>
       </div>
 
-      <div class="h-4 w-px bg-slate-900/15 dark:bg-white/15"></div>
-
       <div class="flex items-center gap-1">
+        <div class="h-4 w-px bg-slate-900/15 dark:bg-white/15 mr-0.5"></div>
         <button id="theme-toggle-btn" type="button" title="Toggle Architectural Light/Dark Theme" class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
           <!-- Sun / Moon swapped by JS -->
           <svg id="theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg id="theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
         </button>
 
-        <button id="reset-demo-btn" type="button" title="Reset Demo Data to Default Seed" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
+        <button id="reset-demo-btn" type="button" title="Reset Demo Data to Default Seed" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-900/10 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-colors">
           Reset Demo
+        </button>
+
+        <button id="mobile-tools-toggle" type="button" aria-expanded="false" class="md:hidden px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600/10 text-brand-700 dark:bg-blue-500/20 dark:text-blue-300 transition-colors flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span>3D Tools</span>
         </button>
       </div>
     </div>
 
+    <!-- Collapsible 3D Controls Drawer on Mobile, Always Visible on Desktop -->
+    <div id="mobile-tools-drawer" class="hidden md:flex flex-col items-stretch md:items-end gap-2">
     <!-- Row 2: Floor Isolation + X-Ray + Camera & Display Options -->
-    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar md:flex-wrap pointer-events-auto">
       <div class="flex items-center gap-0.5" role="group" aria-label="Floor filter">
         <button type="button" data-floor="all" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors">All</button>
         <button type="button" data-floor="1" class="floor-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">F1</button>
@@ -475,8 +517,8 @@
     </div>
 
     <!-- Row 3: Focus Any Block 3D Model + Solo Block + Coolers Only Mode -->
-    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-      <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 pl-1">Focus Block</span>
+    <div class="glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar md:flex-wrap pointer-events-auto">
+      <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 pl-1 shrink-0">Focus Block</span>
       <div class="flex items-center gap-0.5" role="group" aria-label="Focus 3D Block">
         <button type="button" data-focus-block="all" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors">All</button>
         <button type="button" data-focus-block="25" class="block-focus-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors">B25</button>
@@ -499,10 +541,11 @@
     </div>
 
     <!-- Row 4: Focused Block Water Cooler Quick-Jump Bar (Auto-shown when a Block B25-B29 is selected) -->
-    <div id="block-coolers-bar" class="hidden glass-panel rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-      <span id="block-coolers-title" class="text-[10.5px] font-bold text-slate-700 dark:text-slate-200 pl-1">Block 26 Coolers:</span>
-      <div id="block-coolers-btns" class="flex flex-wrap items-center gap-1"></div>
+    <div id="block-coolers-bar" class="hidden glass-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar md:flex-wrap pointer-events-auto">
+      <span id="block-coolers-title" class="text-[10.5px] font-bold text-slate-700 dark:text-slate-200 pl-1 shrink-0">Block 26 Coolers:</span>
+      <div id="block-coolers-btns" class="flex items-center gap-1 shrink-0"></div>
     </div>
+    </div><!-- /mobile-tools-drawer -->
   </div>
 
   <!-- BOTTOM-RIGHT COMPACT LEGEND -->
@@ -1124,7 +1167,11 @@
     }
 
     function resetCameraOverview() {
-      flyCameraTo(new THREE.Vector3(0, 7, 0), new THREE.Vector3(0, 62, 118), 800);
+      const isPortrait = window.innerWidth / Math.max(1, window.innerHeight) < 0.85;
+      const camPos = isPortrait
+        ? new THREE.Vector3(0, 76, 158)
+        : new THREE.Vector3(0, 62, 118);
+      flyCameraTo(new THREE.Vector3(0, 7, 0), camPos, 800);
     }
 
     // Lighting
@@ -2052,6 +2099,7 @@
     let currentSearch = { block: 26, room: 402 };
     let activeRouteResult = null;
     let isXRay = false;
+    let directoryBlockFilter = 'all';
     let isolatedFloor = 'all';
     let focusedBlock = 'all'; // 'all' or 25..29
     let soloBlock = false;
@@ -2100,31 +2148,44 @@
       document.getElementById('count-low').textContent = low;
       document.getElementById('count-broken').textContent = broken;
 
-      // Update directory list
+      // Update directory list (respects directoryBlockFilter)
       const dirList = document.getElementById('directory-list');
       dirList.innerHTML = '';
-      for (const c of coolers.values()) {
+      const filteredCoolers = Array.from(coolers.values()).filter(
+        (c) => directoryBlockFilter === 'all' || c.block === directoryBlockFilter
+      );
+      for (const c of filteredCoolers) {
         const cat = statusCategory(c.status);
         const dotClass = cat === 'broken' ? 'bg-red-500' : cat === 'low' ? 'bg-amber-500' : 'bg-emerald-500';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'w-full text-left px-2.5 py-2 rounded-lg bg-slate-900/5 hover:bg-slate-900/10 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 border border-slate-900/5 dark:border-white/10 flex items-center justify-between gap-2 transition-colors';
-        btn.innerHTML = `
-          <div class="min-w-0">
-            <div class="text-[11px] font-semibold text-slate-800 dark:text-slate-100 truncate">${c.label}</div>
-            <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${c.locationDesc}</div>
+        const row = document.createElement('div');
+        row.className = 'w-full px-2.5 py-2 rounded-xl bg-slate-900/5 hover:bg-slate-900/10 dark:bg-slate-800/85 dark:hover:bg-slate-700/85 border border-slate-900/5 dark:border-white/10 flex items-center justify-between gap-2 transition-colors';
+
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = 'min-w-0 flex-1 text-left';
+        infoBtn.title = `Fly camera to ${c.label}`;
+        infoBtn.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0 ${dotClass}"></span>
+            <span class="text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 truncate">${c.label}</span>
           </div>
-          <span class="flex items-center gap-1 shrink-0 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-            <span class="w-2 h-2 rounded-full ${dotClass}"></span>
-            ${statusLabel(c.status)}
-          </span>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${c.locationDesc}</div>
         `;
-        btn.addEventListener('click', () => {
-          const target = new THREE.Vector3(c.pos.x, c.pos.y + 1, c.pos.z);
-          flyCameraTo(target, new THREE.Vector3(c.pos.x + 12, c.pos.y + 14, c.pos.z + 24), 700);
-          openReportModal(c.id);
+        infoBtn.addEventListener('click', () => {
+          focusSingleCooler(c.id);
+          if (window.innerWidth < 768) setWayfinderVisible(false);
         });
-        dirList.appendChild(btn);
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'shrink-0 px-2 py-1 rounded-lg text-[10px] font-semibold bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 border border-slate-900/10 dark:border-white/15 hover:border-brand-600 transition-colors';
+        editBtn.textContent = statusLabel(c.status);
+        editBtn.title = 'Update cooler status';
+        editBtn.addEventListener('click', () => openReportModal(c.id));
+
+        row.appendChild(infoBtn);
+        row.appendChild(editBtn);
+        dirList.appendChild(row);
       }
     }
 
@@ -2200,6 +2261,10 @@
       document.getElementById('stat-time').textContent = `~${result.walkSeconds} sec`;
       document.getElementById('stat-dist').textContent = `${result.distanceMeters} m`;
       document.getElementById('stat-bridge').textContent = result.usesSkybridge ? 'Yes (F4/F5)' : 'No';
+      const miniRoute = document.getElementById('mobile-mini-route');
+      if (miniRoute) {
+        miniRoute.textContent = `B${block} (${roomNum}) → B${dest.block} F${dest.floor} ${dest.code} (~${result.walkSeconds}s)`;
+      }
 
       // Turn-by-Turn List
       directionsList.innerHTML = '';
@@ -2266,28 +2331,87 @@
       }
     });
 
-    // Directory Toggle
+    // Tabbed Panel Switch (Wayfinder vs Coolers List)
+    const wayfinderTabPane = document.getElementById('wayfinder-tab-pane');
     const directoryView = document.getElementById('directory-view');
+    const tabWayfinderBtn = document.getElementById('tab-wayfinder-btn');
+    const tabDirectoryBtn = document.getElementById('tab-directory-btn');
+
+    function setActivePanelTab(tabName) {
+      const isDir = tabName === 'directory';
+      wayfinderTabPane.classList.toggle('hidden', isDir);
+      directoryView.classList.toggle('hidden', !isDir);
+
+      tabWayfinderBtn.setAttribute('aria-selected', String(!isDir));
+      tabDirectoryBtn.setAttribute('aria-selected', String(isDir));
+
+      tabWayfinderBtn.className = !isDir
+        ? 'py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all'
+        : 'py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+      tabDirectoryBtn.className = isDir
+        ? 'py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition-all'
+        : 'py-1.5 px-2.5 rounded-lg text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+    }
+
+    tabWayfinderBtn.addEventListener('click', () => setActivePanelTab('wayfinder'));
+    tabDirectoryBtn.addEventListener('click', () => setActivePanelTab('directory'));
     document.getElementById('toggle-directory-btn').addEventListener('click', () => {
-      directoryView.classList.toggle('hidden');
+      const isDirOpen = !directoryView.classList.contains('hidden');
+      setActivePanelTab(isDirOpen ? 'wayfinder' : 'directory');
     });
     document.getElementById('close-directory-btn').addEventListener('click', () => {
-      directoryView.classList.add('hidden');
+      setActivePanelTab('wayfinder');
     });
 
-    // Panel Hide / Show Toggle (Desktop & Mobile)
+    // Directory Block Filter Pills
+    document.querySelectorAll('.dir-block-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.dirBlock;
+        directoryBlockFilter = val === 'all' ? 'all' : parseInt(val, 10);
+        document.querySelectorAll('.dir-block-btn').forEach((b) => {
+          const active = b.dataset.dirBlock === val;
+          b.className = active
+            ? 'dir-block-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition-colors'
+            : 'dir-block-btn shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700 transition-colors';
+        });
+        updateCampusStatsAndDirectory();
+      });
+    });
+
+    // Panel Hide / Show Toggle (Desktop Sidebar & Mobile Bottom Sheet)
     const leftHudCard = document.getElementById('left-hud-card');
     const panelToggleBtn = document.getElementById('mobile-panel-toggle');
     const mobileToggleLabel = document.getElementById('mobile-toggle-label');
+    const mobileMiniRoute = document.getElementById('mobile-mini-route');
     const iconHide = document.getElementById('panel-toggle-icon-hide');
     const iconShow = document.getElementById('panel-toggle-icon-show');
+
+    function setWayfinderVisible(visible) {
+      leftHudCard.classList.toggle('hidden', !visible);
+      mobileToggleLabel.textContent = visible ? 'Hide Wayfinder' : 'Show Wayfinder';
+      panelToggleBtn.setAttribute('aria-expanded', String(visible));
+      iconHide.classList.toggle('hidden', !visible);
+      iconShow.classList.toggle('hidden', visible);
+      if (mobileMiniRoute) {
+        mobileMiniRoute.classList.toggle('hidden', visible);
+      }
+    }
+
     panelToggleBtn.addEventListener('click', () => {
-      const hidden = leftHudCard.classList.toggle('hidden');
-      mobileToggleLabel.textContent = hidden ? 'Show Wayfinder' : 'Hide Wayfinder';
-      panelToggleBtn.setAttribute('aria-expanded', String(!hidden));
-      iconHide.classList.toggle('hidden', hidden);
-      iconShow.classList.toggle('hidden', !hidden);
+      const currentlyHidden = leftHudCard.classList.contains('hidden');
+      setWayfinderVisible(currentlyHidden);
     });
+
+    // Mobile 3D Tools Drawer Toggle
+    const mobileToolsToggle = document.getElementById('mobile-tools-toggle');
+    const mobileToolsDrawer = document.getElementById('mobile-tools-drawer');
+    if (mobileToolsToggle && mobileToolsDrawer) {
+      mobileToolsToggle.addEventListener('click', () => {
+        const isHidden = mobileToolsDrawer.classList.toggle('hidden');
+        mobileToolsDrawer.classList.toggle('flex', !isHidden);
+        mobileToolsToggle.setAttribute('aria-expanded', String(!isHidden));
+      });
+    }
 
     // Unified 3D Scene Visibility Engine (Floor + Block Focus + Solo + Coolers Only + Status)
     function applySceneVisibility() {
@@ -2778,6 +2902,9 @@
 
     // Launch with Block 26 (Room 402) active so rerouting & 3D pathfinding are immediately visible
     executeWayfinding(26, 402, true);
+    if (window.innerWidth < 768) {
+      setWayfinderVisible(false);
+    }
     animate();
   </script>
 </body>
